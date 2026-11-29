@@ -13,7 +13,7 @@ async def send(ws,data):
         except (ConnectionError, asyncio.TimeoutError, RuntimeError): pass
 async def broadcast(room):
     data=snapshot(room)
-    if room.get('_last_snapshot')==data and all(p['ws'] is not None for p in room['members'].values()):return
+    if room.get('_last_snapshot')==data:return
     room['_last_snapshot']=data
     await asyncio.gather(*(send(p['ws'],data) for p in list(room['members'].values())))
 def remove(room,p):
@@ -64,8 +64,9 @@ async def socket(request):
                     room['members'][ident]=p;TOKENS[token]=(room,p)
                     if room['leader'] is None:room['leader']=ident
                 else:continue
-                joined=True;p['ws']=ws;p['expires']=0
+                joined=True;p['ws']=ws;p['expires']=0;last_action=0
                 await send(ws,dict(type='welcome',id=p['id'],token=p['token']));await broadcast(room);continue
+            if p['id'] not in room['members'] or p['ws'] is not ws:break
             if kind=='pose':
                 if now-last_pose<.075:continue
                 last_pose=now;v=d.get('pose');c=d.get('color');p['color']=c if type(c) is int and 0<=c<6 else 0
@@ -79,8 +80,8 @@ async def socket(request):
             last_action=now
             if kind=='leave':remove(room,p);joined=False;await broadcast(room);await ws.close();break
             if kind=='ready':p['ready']=d.get('ready') is True
-            elif kind=='destination' and room['leader']==p['id'] and d.get('destination') in DESTINATIONS:
-                room['destination']=d['destination']
+            elif kind=='destination' and room['leader']==p['id'] and d.get('destination') in ['',*DESTINATIONS]:
+                room['destination']=d['destination'] or None
                 for member in room['members'].values():member['ready']=False
             elif kind=='kick' and room['leader']==p['id']:
                 target=d.get('id');other=room['members'].get(target) if isinstance(target,str) else None
