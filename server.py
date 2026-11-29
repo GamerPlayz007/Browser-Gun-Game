@@ -3,6 +3,7 @@ import asyncio, contextlib, json, math, os, random, re, secrets, time
 from collections import deque
 from pathlib import Path
 from aiohttp import web, WSMsgType
+import nexus_parties
 ROOT=Path(__file__).parent
 from map_registry import ARENAS, DEFAULT, REGISTRY, WEAPONS, Arena, top_at, bottom_at, ray_solid
 from movement_live import step_player, seed_movement, allowed_lean
@@ -659,7 +660,14 @@ async def cache_policy(request,handler):
     if not isinstance(response,web.WebSocketResponse):
         response.headers['Cache-Control']='no-cache'
     return response
-async def index(request):return web.FileResponse(ROOT/'static/index.html')
+async def index(request):
+    # Keep previously shared arena invites working.
+    if 'room' in request.query:
+        raise web.HTTPFound(location=request.rel_url.with_path('/crossfire').with_query(request.query))
+    return web.FileResponse(ROOT/'static/multiverse.html')
+
+async def classic_arena(request):
+    return web.FileResponse(ROOT/'static/index.html')
 async def health(request):
     summary=request.app['perf36'].summary(sum(len(r.players) for r in rooms.values()),len(rooms))
     return web.json_response({'ok':True,'version':API_VERSION,'release':RELEASE,
@@ -688,8 +696,8 @@ async def dust_preview_status64(request):
 
 
 def make_app():
-    app=web.Application(client_max_size=4096,middlewares=[cache_policy]);app['perf36']=ServerMetrics();app.router.add_get('/',index);app.router.add_get('/health',health)
-    app.router.add_get('/api/maps',list_maps);app.router.add_get('/api/dust-corridor/preview64',dust_preview_status64);app.router.add_post('/api/rooms',create_room);app.router.add_get('/api/rooms',list_rooms65);app.router.add_get('/api/rooms/{code}',room_info);app.router.add_get('/ws/{code}',socket);app.router.add_static('/static/',ROOT/'static');app.cleanup_ctx.append(lifecycle);return app
+    app=web.Application(client_max_size=4096,middlewares=[cache_policy]);app['perf36']=ServerMetrics();app.router.add_get('/',index);app.router.add_get('/crossfire',classic_arena);app.router.add_get('/health',health)
+    app.router.add_get('/api/maps',list_maps);app.router.add_get('/api/dust-corridor/preview64',dust_preview_status64);app.router.add_post('/api/rooms',create_room);app.router.add_get('/api/rooms',list_rooms65);app.router.add_get('/api/rooms/{code}',room_info);app.router.add_get('/ws/nexus',nexus_parties.socket);app.router.add_get('/ws/{code}',socket);app.router.add_static('/static/',ROOT/'static');app.cleanup_ctx.append(lifecycle);app.cleanup_ctx.append(nexus_parties.ticker);return app
 if __name__=='__main__':
     # Small synthetic Octavus regressions run before accepting players.
     # On a failure Render retains the last healthy deployment instead of
