@@ -86,7 +86,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(a['weapon'],1);self.assertEqual(a['reload_at'],0);self.assertTrue(r.shoot(a,101.1))
         r.select(a,0,102);self.assertEqual(a['ammo'],2)
     def test_lobby_host_countdown_rematch_and_tie(self):
-        r,a,b=duel();r.phase='lobby';self.assertFalse(r.start('b',101));self.assertTrue(r.start('a',101));self.assertEqual(r.phase,'countdown');self.assertFalse(r.shoot(a,102));r.step(s.TICK,104.1);self.assertEqual(r.phase,'playing')
+        r,a,b=duel();r.phase='lobby';self.assertFalse(r.start('b',101));self.assertFalse(r.start('a',101));r.set_ready('a',True);r.set_ready('b',True);self.assertTrue(r.start('a',101));self.assertEqual(r.phase,'countdown');self.assertFalse(r.shoot(a,102));r.step(s.TICK,104.1);self.assertEqual(r.phase,'playing')
         r.finish(500);self.assertEqual(r.winner,'DRAW');self.assertTrue(r.start('a',501));self.assertEqual(a['kills'],0)
     def test_lobby_players_invulnerable(self):
         r,a,b=duel();r.phase='lobby'
@@ -214,6 +214,8 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         code=(await (await self.client.post('/api/rooms')).json())['room'];a,aid=await self.join(code,'Alpha');b,bid=await self.join(code,'Bravo');r=s.rooms[code]
         await b.send_json({'type':'start'});await self.state(b);self.assertEqual(r.phase,'lobby')
         await a.send_json({'type':'mode','mode':'gungame'});await self.state(a);await asyncio.sleep(.04);self.assertEqual(r.mode,'gungame')
+        await a.send_json({'type':'ready','ready':True});await b.send_json({'type':'ready','ready':True});await asyncio.sleep(.08)
+        self.assertTrue(all(p['ready'] for p in r.players.values()))
         await a.send_json({'type':'start'});await asyncio.sleep(.04);self.assertEqual(r.phase,'countdown');r.phase='playing';r.started=time.monotonic()
         p=r.players[aid];q=r.players[bid];p.update(x=-24,y=1,z=13,yaw=0,pitch=0,shield=0);q.update(x=-24,y=1,z=5,shield=0)
         await a.send_json({'type':'input','yaw':0,'pitch':0,'w':True,'x':9999,'kills':100,'seq':1});await asyncio.sleep(.12)
