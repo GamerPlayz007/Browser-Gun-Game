@@ -17,12 +17,12 @@
       "engine": "crossfire-three-original-geometry"
     },
     {
-      "id": "octavus",
-      "name": "Octavus",
+      "id": "ironworks",
+      "name": "Ironworks Yard",
       "available": true,
-      "url": "/static/maps/octavus.json",
-      "theme": "original-stone-arena",
-      "engine": "crossfire-three-original-geometry"
+      "url": "/static/maps/ironworks.json",
+      "theme": "industrial-terminal",
+      "engine": "crossfire-box-collision"
     }
   ]
 }
