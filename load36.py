@@ -42,6 +42,11 @@ async def run_room_probe(size=8,seconds=.8,mode='deathmatch'):
         if mode!='deathmatch':
             await sockets[0].send_json({'type':'mode','mode':mode})
             await asyncio.sleep(.04)
+        for ws in sockets:await ws.send_json({'type':'ready','ready':True})
+        for _ in range(50):
+            if all(p['ready'] for p in room.players.values()):break
+            await asyncio.sleep(.02)
+        assert all(p['ready'] for p in room.players.values())
         await sockets[0].send_json({'type':'start'})
         await asyncio.sleep(.07)
         assert room.phase=='countdown'
