@@ -1,6 +1,6 @@
 {
   "status": "failed",
-  "verifiedAt": "2026-11-27T18:12:39.899496+00:00",
+  "verifiedAt": "2026-11-29T18:51:11.146109+00:00",
   "steps": {
     "octavusServerMotion": "failure",
     "browserImportClosure": "skipped",
@@ -9,18 +9,18 @@
   },
   "logTail": {
     "python": [
+      "TypeError: DustWorld64.ground_at() takes from 3 to 4 positional arguments but 5 were given",
       "",
       "======================================================================",
-      "ERROR: test_uncontrolled_standing_is_blocked_by_original_roof (test_octavus_motion73.OctavusStage31Tests.test_uncontrolled_standing_is_blocked_by_original_roof)",
+      "ERROR: test_30hz_commands_do_not_build_a_queue (test_octavus_network75.OctavusInputCadenceTests.test_30hz_commands_do_not_build_a_queue)",
       "----------------------------------------------------------------------",
       "Traceback (most recent call last):",
-      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/test_octavus_motion73.py\", line 79, in test_uncontrolled_standing_is_blocked_by_original_roof",
-      "    dust_step65(p,OCT_DT,100,{'speed':1},world)",
-      "    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/dust_motion65.py\", line 184, in dust_step65",
-      "    ground=(world.ground_at(x,z,step_feet,fall_drop) if native_octavus",
-      "            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^",
-      "TypeError: DustWorld64.ground_at() takes from 3 to 4 positional arguments but 5 were given",
+      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/test_octavus_network75.py\", line 10, in test_30hz_commands_do_not_build_a_queue",
+      "    room = Room('MAX', 'octavus')",
+      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/server.py\", line 107, in __init__",
+      "    self.arena=ARENAS[map_id or DEFAULT.id]",
+      "               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^",
+      "KeyError: 'octavus'",
       "",
       "======================================================================",
       "FAIL: test_map_and_world_dimensions (test_octavus_phase1.OctavusPhase1Tests.test_map_and_world_dimensions)",
@@ -32,11 +32,11 @@
       "AssertionError: 225.28 != 409.6",
       "",
       "----------------------------------------------------------------------",
-      "Ran 13 tests in 0.763s",
+      "Ran 13 tests in 0.507s",
       "",
-      "FAILED (failures=1, errors=3)",
-      "Octavus 120 wall resolves: coarse=63.69ms 2m=0.25ms speedup=257.0x",
-      "Octavus exact ground probes: reference=0.0035s accelerated=0.0004s speedup=8.5x"
+      "FAILED (failures=1, errors=5)",
+      "Octavus 120 wall resolves: coarse=56.74ms 2m=0.18ms speedup=310.9x",
+      "Octavus exact ground probes: reference=0.0029s accelerated=0.0003s speedup=11.0x"
     ]
   },
   "scope": "Automated tests; interactive browser gameplay still requires playtesting"
