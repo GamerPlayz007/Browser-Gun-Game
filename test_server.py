@@ -86,7 +86,7 @@ class GameTests(unittest.TestCase):
         self.assertEqual(a['weapon'],1);self.assertEqual(a['reload_at'],0);self.assertTrue(r.shoot(a,101.1))
         r.select(a,0,102);self.assertEqual(a['ammo'],2)
     def test_lobby_host_countdown_rematch_and_tie(self):
-        r,a,b=duel();r.phase='lobby';self.assertFalse(r.start('b',101));self.assertTrue(r.start('a',101));self.assertEqual(r.phase,'countdown');self.assertFalse(r.shoot(a,102));r.step(s.TICK,104.1);self.assertEqual(r.phase,'playing')
+        r,a,b=duel();r.phase='lobby';self.assertFalse(r.start('b',101));self.assertFalse(r.start('a',101));r.set_ready('a',True);r.set_ready('b',True);self.assertTrue(r.start('a',101));self.assertEqual(r.phase,'countdown');self.assertFalse(r.shoot(a,102));r.step(s.TICK,104.1);self.assertEqual(r.phase,'playing')
         r.finish(500);self.assertEqual(r.winner,'DRAW');self.assertTrue(r.start('a',501));self.assertEqual(a['kills'],0)
     def test_lobby_players_invulnerable(self):
         r,a,b=duel();r.phase='lobby'
@@ -167,8 +167,13 @@ class GameTests(unittest.TestCase):
         for seq in range(1,13):a['commands'].append(dict(seq=seq,spawn=a['spawn'],yaw=0,pitch=0,input={'w':True,'sprint':True,'jump':seq==2}))
         self.assertEqual(a['seq'],0)
         r.step(s.TICK,101);self.assertEqual(a['seq'],1)
-        r.step(.1,101.1);self.assertEqual(a['seq'],7)
+        # Per-call processing is capped at four commands; excess elapsed time is retained.
+        r.step(.1,101.1);self.assertEqual(a['seq'],5)
+        self.assertAlmostEqual(a['motion_time'],5*s.TICK)
+        self.assertEqual(len(a['commands']),7)
+        r.step(0,101.1);self.assertEqual(a['seq'],7)
         self.assertAlmostEqual(a['motion_time'],7*s.TICK)
+        self.assertEqual(len(a['commands']),5)
     def test_stale_spawn_commands_are_discarded(self):
         r,a,b=duel();pos=(a['x'],a['y'],a['z'])
         a['commands'].append(dict(seq=100,spawn=a['spawn']-1,yaw=0,pitch=0,input={'w':True}))
@@ -214,6 +219,8 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         code=(await (await self.client.post('/api/rooms')).json())['room'];a,aid=await self.join(code,'Alpha');b,bid=await self.join(code,'Bravo');r=s.rooms[code]
         await b.send_json({'type':'start'});await self.state(b);self.assertEqual(r.phase,'lobby')
         await a.send_json({'type':'mode','mode':'gungame'});await self.state(a);await asyncio.sleep(.04);self.assertEqual(r.mode,'gungame')
+        await a.send_json({'type':'ready','ready':True});await b.send_json({'type':'ready','ready':True});await asyncio.sleep(.08)
+        self.assertTrue(all(p['ready'] for p in r.players.values()))
         await a.send_json({'type':'start'});await asyncio.sleep(.04);self.assertEqual(r.phase,'countdown');r.phase='playing';r.started=time.monotonic()
         p=r.players[aid];q=r.players[bid];p.update(x=-24,y=1,z=13,yaw=0,pitch=0,shield=0);q.update(x=-24,y=1,z=5,shield=0)
         await a.send_json({'type':'input','yaw':0,'pitch':0,'w':True,'x':9999,'kills':100,'seq':1});await asyncio.sleep(.12)
@@ -266,7 +273,7 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         ws=await self.client.ws_connect('/ws/'+data['room']);welcome=await ws.receive_json();self.assertEqual(welcome['mapId'],'cyberpunk')
         await ws.send_json({'type':'map','mapId':'solstice'})
         self.assertEqual((await self.state(ws))['mapId'],'cyberpunk');await ws.close()
-        html=await (await self.client.get('/')).text();self.assertIn('<sup>V3.1 DAYBREAK</sup>',html);self.assertIn('id="map-select"',html)
+        html=await (await self.client.get('/crossfire')).text();self.assertIn('<sup>V3.1 DAYBREAK</sup>',html);self.assertIn('id="map-select"',html)
         arena=await (await self.client.get('/static/maps/cyberpunk.json')).json();self.assertEqual(arena['id'],'cyberpunk');self.assertEqual(len(arena['routes']),13)
     async def test_host_only_queues_next_mode_without_rewriting_finished_match(self):
         code=(await (await self.client.post('/api/rooms')).json())['room']

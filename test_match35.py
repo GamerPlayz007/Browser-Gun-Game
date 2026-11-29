@@ -76,6 +76,8 @@ class MatchRulesTests(unittest.TestCase):
         self.assertFalse(r.set_mode('b','gungame'))
         self.assertTrue(r.set_mode('a','gungame'))
         self.assertEqual((r.mode,r.next_mode),('gungame','gungame'))
+        self.assertFalse(r.start('a',101))
+        r.set_ready('a',True);r.set_ready('b',True)
         self.assertTrue(r.start('a',101))
         self.assertFalse(r.set_mode('a','deathmatch'))
         self.assertEqual(r.mode,'gungame')

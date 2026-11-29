@@ -1,0 +1,36 @@
+name: Multiverse integration
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      - name: Check server syntax and platform routes
+        run: |
+          python -m py_compile server.py nexus_parties.py
+          python -m unittest -v test_multiverse_integration
+      - name: Check embedded JavaScript
+        run: |
+          python - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          page = pathlib.Path('static/multiverse.html').read_text()
+          scripts = re.findall(r'<script\b[^>]*>(.*?)</script>', page, re.S | re.I)
+          assert scripts
+          with tempfile.TemporaryDirectory() as folder:
+              for n, script in enumerate(scripts):
+                  file = pathlib.Path(folder) / f'script-{n}.mjs'
+                  file.write_text(script)
+                  subprocess.run(['node','--check',str(file)],check=True)
+          PY

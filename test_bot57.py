@@ -13,6 +13,7 @@ def start_bot_room():
     room=server.Room('AI57')
     human=server.new_player(room,'player','Operator',100)
     assert room.set_mode('player',MODE)
+    assert room.set_ready('player',True)
     assert room.start('player',101)
     room.phase='playing'
     room.started=101
@@ -27,6 +28,7 @@ class BotAssaultModeTests(unittest.TestCase):
         self.assertTrue(room.set_mode('h',MODE))
         self.assertEqual(room.mode,MODE)
         self.assertFalse(room.bots,'No AI agents before round start')
+        self.assertTrue(room.set_ready('h',True));self.assertTrue(room.set_ready('g',True))
         self.assertTrue(room.start('h',101))
         self.assertEqual(len(room.players),2)
         self.assertEqual(len(room.bots),BOT_COUNT)
@@ -151,6 +153,9 @@ class BotAssaultSocketTests(unittest.IsolatedAsyncioTestCase):
         await ws.send_json({'type':'mode','mode':MODE})
         await asyncio.sleep(.08)
         self.assertEqual(server.rooms[code].mode,MODE)
+        await ws.send_json({'type':'ready','ready':True})
+        await asyncio.sleep(.08)
+        self.assertTrue(server.rooms[code].players[hello['id']]['ready'])
         await ws.send_json({'type':'start'})
         await asyncio.sleep(.09)
         room=server.rooms[code]
