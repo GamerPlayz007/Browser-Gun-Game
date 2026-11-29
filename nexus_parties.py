@@ -16,6 +16,11 @@ async def broadcast(room):
     if room.get('_last_snapshot')==data:return
     room['_last_snapshot']=data
     await asyncio.gather(*(send(p['ws'],data) for p in list(room['members'].values())))
+def mark_offline(p,ws):
+    if p['ws'] is not ws:return False
+    p['ws']=None;p['pose']=None;p['ready']=False;p['expires']=time.monotonic()+GRACE
+    return True
+
 def remove(room,p):
     room['members'].pop(p['id'],None);TOKENS.pop(p['token'],None)
     if room['leader']==p['id']:room['leader']=next(iter(room['members']),None)
@@ -48,7 +53,9 @@ async def socket(request):
                     token=d.get('token');pair=TOKENS.get(token) if isinstance(token,str) else None
                     if not pair:await error('Session expired. Create or join again.');continue
                     room,p=pair
+                    if p['ws'] is not None and p['ws'].closed:mark_offline(p,p['ws'])
                     if p['ws'] is not None:await error('Session already connected.');continue
+                    if p['expires']<=now:remove(room,p);await error('Session expired. Create or join again.');continue
                 elif kind in ('create','join'):
                     if kind=='create':
                         if len(ROOMS)>=MAX_ROOMS:await error('Server is full.');continue
@@ -91,7 +98,9 @@ async def socket(request):
             await broadcast(room)
     finally:
         if joined and p and room and p['id'] in room['members'] and p['ws'] is ws:
-            p['ws']=None;p['pose']=None;p['ready']=False;p['expires']=time.monotonic()+GRACE;await broadcast(room)
+            mark_offline(p,ws)
+            # The ticker publishes the change even if aiohttp cancels this handler.
+            room.pop('_last_snapshot',None)
     return ws
 async def ticker(app):
     async def run():
@@ -100,6 +109,7 @@ async def ticker(app):
             pending=[]
             for room in list(ROOMS.values()):
                 for p in list(room['members'].values()):
+                    if p['ws'] is not None and p['ws'].closed:mark_offline(p,p['ws'])
                     if p['ws'] is None and p['expires']<=now:remove(room,p)
                 if room['members']:pending.append(broadcast(room))
             if pending:await asyncio.gather(*pending)
