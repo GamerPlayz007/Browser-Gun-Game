@@ -236,7 +236,7 @@ class Room:
         self.players[pid]['operator_skin_choice']=skin
         return True
     def set_ready(self,pid,ready):
-        """Ready-up is optional and can only change the caller's own flag."""
+        """First-round ready-up is required; callers can change only their own flag."""
         if pid not in self.players or self.phase not in ('lobby','results'):return False
         self.players[pid]['ready']=bool(ready)
         return True
