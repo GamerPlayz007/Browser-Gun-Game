@@ -63,20 +63,21 @@ class MultiplayerRecoveryTests(unittest.TestCase):
         self.assertAlmostEqual(player['motion_time'], 15 * FIXED_DT,
                                msg='All queued movement ticks must be simulated')
 
-    def test_normal_30hz_octavus_input_cadence_is_unchanged(self):
-        from server import OCTAVUS_TICK
-        room = Room('MAX', 'octavus')
+    def test_replacement_60hz_input_cadence_stays_synchronized(self):
+        # Octavus is retired from the live map registry. Its bespoke 30-Hz
+        # path must no longer be a requirement for the third map to start.
+        room = Room('MAX', 'ironworks')
         player = new_player(room, 'cadence', 'Cadence', 100., 0)
         for frame in range(30):
-            if frame % 2 == 0:
-                player['commands'].append({
-                    'seq': frame // 2 + 1, 'spawn': player['spawn'],
-                    'yaw': 0., 'pitch': 0., 'input': {'w': True}
-                })
+            player['commands'].append({
+                'seq': frame + 1, 'spawn': player['spawn'],
+                'yaw': 0., 'pitch': 0., 'input': {'w': True}
+            })
             room.step(FIXED_DT, 100. + frame * FIXED_DT)
-        self.assertEqual(player['seq'], 15)
+        self.assertEqual(player['seq'], 30)
         self.assertEqual(len(player['commands']), 0)
-        self.assertAlmostEqual(player['motion_time'], 15 * OCTAVUS_TICK)
+        self.assertAlmostEqual(player['motion_time'], 30 * FIXED_DT)
+        self.assertEqual(room.snapshot(100.5)['tickRate'], 60)
 
 
 if __name__ == '__main__':
