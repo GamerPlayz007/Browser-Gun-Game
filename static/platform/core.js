@@ -32,7 +32,7 @@ export function savePreferences(storage,value) {
   catch { return {value:normalized,persisted:false}; }
 }
 // A future experience provides a loader that resolves to a module with mount(context).
-// Mount must return a cleanup function. Only one module may be mounted at a time.
+// Mount must synchronously return a cleanup function. Only one module may be mounted at a time.
 export function createExperienceHost(context) {
   let cleanup=null, generation=0;
   return {
@@ -42,7 +42,7 @@ export function createExperienceHost(context) {
       const module=await loader();
       if(token!==generation)return false;
       if(typeof module.mount!=="function")throw new TypeError("Experience must export mount");
-      const dispose=await module.mount(context);
+      const dispose=module.mount(context);
       if(typeof dispose!=="function")throw new TypeError("Experience must return cleanup");
       if(token!==generation){dispose();return false;}
       cleanup=dispose;return true;
