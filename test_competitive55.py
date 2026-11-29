@@ -41,7 +41,7 @@ class CompetitiveFairnessTests(unittest.TestCase):
                          ['azure','ember','ember','azure'])
         self.assertNotEqual(players['a']['team'],players['b']['team'])
 
-    def test_ready_cannot_be_changed_by_others_and_is_not_required_to_start(self):
+    def test_ready_cannot_be_changed_by_others_and_is_required_for_first_start(self):
         r=s.Room('READY55')
         a=s.new_player(r,'a','Alpha',100)
         b=s.new_player(r,'b','Bravo',100)
@@ -51,7 +51,10 @@ class CompetitiveFairnessTests(unittest.TestCase):
         self.assertTrue(b['ready'])
         self.assertEqual(ready_summary(r.players),{'ready':1,'total':2})
         self.assertEqual(r.snapshot(100)['readyStatus'],{'ready':1,'total':2})
-        self.assertTrue(r.start('a',101),'Ready is informative, never a start blocker')
+        self.assertFalse(r.start('a',101),'First start requires all humans to be ready')
+        self.assertTrue(r.set_ready('a',True))
+        self.assertFalse(r.start('b',101),'Only host may start')
+        self.assertTrue(r.start('a',101))
         self.assertFalse(a['ready'])
         self.assertFalse(b['ready'])
         self.assertFalse(r.set_ready('b',True),'No ready toggles during countdown')
@@ -74,6 +77,7 @@ class CompetitiveFairnessTests(unittest.TestCase):
         self.assertTrue(r.balance('a'))
         self.assertEqual([r.players[id]['team'] for id in ['a','b','c','d']],
                          ['azure','ember','ember','azure'])
+        for pid in r.players:self.assertTrue(r.set_ready(pid,True))
         self.assertTrue(r.start('a',102))
         self.assertFalse(r.balance('a'))
         self.assertTrue(all(p['kills']==0 for p in r.players.values()))
