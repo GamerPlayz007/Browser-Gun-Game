@@ -71,6 +71,26 @@ const descent=arena(),falling=descent.players[0];Object.assign(falling,{x:.5,y:.
 let previous=e.projectStack(falling.x,falling.y,e.worldAltitude(falling),960,710).y;
 for(let i=0;i<50;i++){e.step(descent,.02);const next=e.projectStack(falling.x,falling.y,e.worldAltitude(falling),960,710).y;assert.ok(next>=previous-1e-8&&next-previous<24,'Descent must remain continuous');previous=next}
 assert.equal(falling.level,0);assert.equal(falling.alive,true);
+// A focused floor uses the same full-size projection at every level.
+for(let level=0;level<3;level++){
+ const base=level*e.LEVEL_GAP;
+ const q=e.projectSingle(4.5,8.5,base,base,960,600);
+ const ref=e.projectSingle(4.5,8.5,0,0,960,600);
+ assert.equal(q.y,ref.y);assert.equal(q.x,ref.x);
+ for(const offset of [0,.5,1.5]){
+  const cam=base-offset;
+  const point=e.projectSingle(4.5,8.5,base,cam,960,600);
+  const inv=e.inverseSingle(point.x,point.y,level,cam,960,600);
+  assert.ok(Math.abs(inv.x-4.5)<1e-8&&Math.abs(inv.y-8.5)<1e-8);
+ }
+}
+const oldFall={level:2,height:-e.LEVEL_GAP},newLand={level:1,height:0};
+assert.equal(e.cameraAltitude(oldFall),e.cameraAltitude(newLand));
+const airborne={level:2,height:.6,vz:2};
+assert.equal(e.cameraAltitude(airborne),2*e.LEVEL_GAP);
+assert.equal(e.cameraAltitude({level:0,height:-.6}),0);
+const onlineLand={level:1,height:0,vz:0,renderZ:e.LEVEL_GAP+.12};
+assert.equal(e.cameraAltitude(onlineLand),onlineLand.renderZ);
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
 assert.ok(cat.includes('href:"/static/floor-collapse.html"'));
 assert.ok(cat.includes("m.id==='floor'?location.assign(m.href)"));
