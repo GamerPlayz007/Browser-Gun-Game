@@ -22,5 +22,24 @@ for(let i=0;i<5000&&s.phase!=='done';i++)e.step(s,.02,{throttle:1,steer:.12,boos
 assert.equal(s.phase,'done');assert.equal(s.players[0].distance,5400);assert.ok(s.players.every(p=>p.finish!==null));assert.equal(s.winners.length,1);
 for(let i=0;i<240;i++){const a=e.pose(i*e.LENGTH/240);assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.angle))}
 const a=e.center(0),b=e.center(e.LENGTH);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-8);
+// Perspective view and near-plane clipping must remain finite throughout the circuit.
+for(let i=0;i<60;i++){
+ const d=i*e.LENGTH/60,cam=e.pose(d,0);
+ const ahead=e.cameraSpace({x:cam.x+Math.cos(cam.angle)*30,y:cam.y+Math.sin(cam.angle)*30},cam);
+ assert.ok(Math.abs(ahead.x)<1e-8&&Math.abs(ahead.z-30)<1e-8);
+ const q=e.perspective(ahead,960,600);assert.ok(Math.abs(q.x-480)<1e-8&&Number.isFinite(q.y));
+}
+const clipped=e.clipNear([{x:-1,y:0,z:1},{x:1,y:0,z:10},{x:2,y:0,z:10},{x:-2,y:0,z:1}]);
+assert.equal(clipped.length,4);assert.ok(clipped.every(p=>p.z>=5&&Number.isFinite(p.x)));
+function simulatedRace(active){
+ const s=e.begin(e.create());
+ for(let i=0;i<6500&&s.phase!=='done';i++){
+  const p=s.players[0],curve=e.bend(p.distance);
+  e.step(s,.02,{throttle:1,steer:active?Math.max(-1,Math.min(1,-p.lane*3+curve*.68)):0,boost:active&&Math.abs(curve)<.5});
+ }
+ return {time:s.players[0].finish,place:e.standings(s).findIndex(p=>p.id===0)+1};
+}
+const passive=simulatedRace(false),active=simulatedRace(true);
+assert.equal(passive.place,8);assert.ok(active.place<=3);assert.ok(active.time<passive.time*.6);
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');assert.ok(cat.includes('href:"/static/arcade-racing.html"'));assert.ok(cat.includes("m.id==='race'?location.assign(m.href)"));
 console.log('Arcade Racing: countdown, acceleration, drift, boost, pads, off-track penalty, three laps, AI finishes and launch passed.');
