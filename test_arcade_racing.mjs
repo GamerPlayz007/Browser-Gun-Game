@@ -18,7 +18,7 @@ const pad=e.kart(0);pad.distance=e.PADS[0]*e.LENGTH-3;pad.lane=-.55;pad.speed=10
 e.move(pad,.05,2,{throttle:1});assert.equal(pad.energy,35);
 const off=e.kart(0);off.speed=170;off.lane=1.25;e.move(off,.1,1,{throttle:1,boost:true});assert.ok(off.offroad);assert.equal(off.boosting,false);assert.ok(off.speed<170);
 const finish=e.kart(0);finish.distance=e.LAPS*e.LENGTH-2;finish.speed=100;e.move(finish,.05,17,{throttle:1});assert.equal(finish.finish,17);assert.equal(finish.distance,5400);assert.equal(finish.speed,0);
-for(let i=0;i<5000&&s.phase!=='done';i++)e.step(s,.02,{throttle:1,steer:.12,boost:true});
+for(let i=0;i<6500&&s.phase!=='done';i++){const p=s.players[0];e.step(s,.02,{throttle:1,steer:Math.max(-1,Math.min(1,(-p.lane*.85-p.heading)*2.6+e.bend(p.distance+20)*p.speed/1.95)),boost:Math.abs(e.bend(p.distance+20))<.003})}
 assert.equal(s.phase,'done');assert.equal(s.players[0].distance,5400);assert.ok(s.players.every(p=>p.finish!==null));assert.equal(s.winners.length,1);
 for(let i=0;i<240;i++){const a=e.pose(i*e.LENGTH/240);assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.angle))}
 const a=e.center(0),b=e.center(e.LENGTH);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-8);
@@ -35,11 +35,16 @@ function simulatedRace(active){
  const s=e.begin(e.create());
  for(let i=0;i<6500&&s.phase!=='done';i++){
   const p=s.players[0],curve=e.bend(p.distance);
-  e.step(s,.02,{throttle:1,steer:active?Math.max(-1,Math.min(1,-p.lane*3+curve*.68)):0,boost:active&&Math.abs(curve)<.5});
+  e.step(s,.02,{throttle:1,steer:active?Math.max(-1,Math.min(1,(-p.lane*.85-p.heading)*2.6+e.bend(p.distance+20)*p.speed/1.95)):0,boost:active&&Math.abs(e.bend(p.distance+20))<.003});
  }
  return {time:s.players[0].finish,place:e.standings(s).findIndex(p=>p.id===0)+1};
 }
 const passive=simulatedRace(false),active=simulatedRace(true);
 assert.equal(passive.place,8);assert.ok(active.place<=3);assert.ok(active.time<passive.time*.6);
+const left=e.kart(0),right=e.kart(0);left.distance=right.distance=230;left.lane=right.lane=0;left.speed=right.speed=110;
+for(let i=0;i<8;i++){e.move(left,.02,i*.02,{throttle:1,steer:-1});e.move(right,.02,i*.02,{throttle:1,steer:1})}
+assert.ok(left.heading<right.heading);assert.ok(left.lane<right.lane);assert.ok(left.steering<0&&right.steering>0);
+const forward=e.pose(230,0,0),turned=e.pose(230,0,.4);assert.ok(Math.abs(turned.angle-forward.angle-.4)<1e-8);
+for(let i=0;i<360;i++){const a=e.center(i*5),b=e.center((i+1)*5);assert.ok(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-5*e.WORLD_SCALE)<1)}
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');assert.ok(cat.includes('href:"/static/arcade-racing.html"'));assert.ok(cat.includes("m.id==='race'?location.assign(m.href)"));
 console.log('Arcade Racing: countdown, acceleration, drift, boost, pads, off-track penalty, three laps, AI finishes and launch passed.');
