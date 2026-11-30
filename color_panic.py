@@ -1,0 +1,155 @@
+"""Color Panic private rooms. Server owns board, movement, clock and results."""
+import asyncio, json, math, random, re, secrets, time
+from aiohttp import web, WSMsgType
+
+MAX_ROOMS=100
+N=8
+CAPACITY=8
+MODES={'relaxed':(7,4,.2),'normal':(5.3,2.8,.24),'hard':(4.4,2.35,.22)}
+STARTS=[(3.5,3.5),(1.5,1.5),(6.5,1.5),(1.5,6.5),(6.5,6.5),(3.5,1.5),(1.5,3.5),(5.5,5.5)]
+def board():
+    b=[i%6 for i in range(64)]
+    random.shuffle(b)
+    return b
+def num(v,lo,hi):
+    if type(v) not in (int,float):return 0.
+    try:return max(lo,min(hi,float(v))) if math.isfinite(v) else 0.
+    except (OverflowError,ValueError):return 0.
+def name(v):
+    return re.sub(r'[^A-Za-z0-9 _-]','',v if isinstance(v,str) else '')[:16].strip() or 'Explorer'
+class Room:
+    def __init__(self,code):
+        self.code=code;self.players={};self.host=None;self.phase='lobby';self.round=0
+        self.board=board();self.target=0;self.duration=1.;self.deadline=0.;self.mode='normal';self.winners=[]
+    def add(self,ws,nick):
+        if self.phase not in ('lobby','done') or len(self.players)>=CAPACITY:return None
+        i=next(i for i in range(CAPACITY) if i not in self.players)
+        x,y=STARTS[i]
+        p=dict(id=i,name=name(nick),ws=ws,x=x,y=y,alive=True,score=0,eliminated=0,dx=0.,dy=0.,dest=None,last_input=0.)
+        self.players[i]=p
+        if self.host is None:self.host=i
+        return p
+    def remove(self,p):
+        if self.players.get(p['id']) is not p:return
+        self.players.pop(p['id'])
+        if self.host==p['id']:self.host=next(iter(self.players),None)
+    def start(self,p,mode,now):
+        if p['id']!=self.host or self.phase not in ('lobby','done') or len(self.players)<2:return False
+        self.mode=mode if isinstance(mode,str) and mode in MODES else 'normal'
+        self.round=0;self.winners=[]
+        for i,v in self.players.items():
+            x,y=STARTS[i]
+            v.update(x=x,y=y,alive=True,score=0,eliminated=0,dx=0.,dy=0.,dest=None,last_input=0.)
+        self.begin(now)
+        return True
+    def begin(self,now):
+        self.round+=1;self.board=board();self.target=random.randrange(6)
+        base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
+        self.phase='choose';self.deadline=now+self.duration
+        for p in self.players.values():p.update(dx=0.,dy=0.,dest=None,last_input=0.)
+    def safe(self,p):
+        return self.board[min(7,max(0,int(p['y'])))*8+min(7,max(0,int(p['x'])))]==self.target
+    def step(self,now,dt):
+        if self.phase=='choose':
+            for p in self.players.values():
+                if not p['alive']:continue
+                dx,dy=p['dx'],p['dy']
+                if now-p['last_input']>.4:dx=dy=0.
+                if p['dest'] is not None:dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y']
+                length=math.hypot(dx,dy)
+                if length>.015:
+                    distance=min(length,5.8*min(.1,max(0,dt)))
+                    p['x']=num(p['x']+dx/length*distance,.15,7.85)
+                    p['y']=num(p['y']+dy/length*distance,.15,7.85)
+            if now>=self.deadline:
+                self.phase='drop';self.deadline=now+1.35
+                for p in self.players.values():
+                    if p['alive'] and not self.safe(p):p['alive']=False;p['eliminated']=self.round
+                    if p['alive']:p['score']+=100+25*self.round
+                    p.update(dx=0.,dy=0.,dest=None)
+        elif self.phase=='drop' and now>=self.deadline:
+            survivors=[p['id'] for p in self.players.values() if p['alive']]
+            if len(survivors)<=1 or self.round>=12:
+                self.phase='done';self.winners=survivors;self.deadline=0.
+            else:self.begin(now)
+    def snapshot(self,now):
+        return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,board=self.board,
+                    target=self.target,duration=self.duration,time=max(0,self.deadline-now),
+                    elapsed=max(0,1.35-max(0,self.deadline-now)) if self.phase=='drop' else (1.35 if self.phase=='done' else 0),
+                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated')} for p in self.players.values()])
+async def send(ws,data):
+    if ws is not None and not ws.closed:
+        try:await asyncio.wait_for(ws.send_json(data),.3)
+        except (ConnectionError,RuntimeError,asyncio.TimeoutError):pass
+async def publish(room):
+    data=room.snapshot(time.monotonic())
+    await asyncio.gather(*(send(p['ws'],data) for p in list(room.players.values())))
+async def socket(request):
+    origin=request.headers.get('Origin')
+    if origin and origin not in ('https://'+request.host,'http://'+request.host):raise web.HTTPForbidden()
+    ws=web.WebSocketResponse(heartbeat=15,max_msg_size=2048);await ws.prepare(request)
+    rooms=request.app['color_panic_rooms'];room=p=None;last=0.;last_join=0.
+    async def err(message):await send(ws,dict(type='error',message=message))
+    try:
+        async for m in ws:
+            if m.type!=WSMsgType.TEXT:continue
+            try:d=json.loads(m.data)
+            except ValueError:continue
+            if not isinstance(d,dict):continue
+            kind=d.get('type');now=time.monotonic()
+            if p is None:
+                if now-last_join<.5:continue
+                last_join=now
+                if kind=='create':
+                    if len(rooms)>=MAX_ROOMS:await err('Server is full.');continue
+                    code=secrets.token_hex(4).upper()
+                    while code in rooms:code=secrets.token_hex(4).upper()
+                    room=Room(code);rooms[code]=room
+                elif kind=='join':
+                    code=d.get('code');room=rooms.get(code.upper()) if isinstance(code,str) else None
+                    if room is None:await err('Room not found.');continue
+                else:continue
+                p=room.add(ws,d.get('name'))
+                if p is None:await err('Room is full or a tournament is in progress.');continue
+                await send(ws,dict(type='welcome',id=p['id'],code=room.code));await publish(room);continue
+            if room.players.get(p['id']) is not p:break
+            if kind=='leave':break
+            if kind=='input':
+                if now-last<.035 or room.phase!='choose' or not p['alive']:continue
+                last=now
+                x,y=num(d.get('x'),-1,1),num(d.get('y'),-1,1);p.update(dx=x,dy=y,last_input=now)
+                if x or y:p['dest']=None
+                elif d.get('stop') is True:p['dest']=None
+                continue
+            if kind=='tile':
+                if room.phase!='choose' or not p['alive'] or now-last<.035:continue
+                last=now;x,y=d.get('x'),d.get('y')
+                if type(x) is int and type(y) is int and 0<=x<8 and 0<=y<8:p.update(dest=(x+.5,y+.5),dx=0.,dy=0.)
+            elif kind=='start':
+                if not room.start(p,d.get('mode'),now):await err('Only the host can start with at least two players.')
+                else:await publish(room)
+    finally:
+        if p is not None and room is not None:
+            room.remove(p)
+            if not room.players:rooms.pop(room.code,None)
+    return ws
+async def ticker(app):
+    rooms={};app['color_panic_rooms']=rooms
+    async def loop():
+        prev=time.monotonic();count=0
+        while True:
+            await asyncio.sleep(.05);now=time.monotonic();dt=now-prev;prev=now;count+=1
+            pending=[]
+            for code,room in list(rooms.items()):
+                for p in list(room.players.values()):
+                    if p['ws'].closed:room.remove(p)
+                if not room.players:rooms.pop(code,None);continue
+                before=(room.phase,room.round)
+                room.step(now,dt)
+                if count%2==0 or before!=(room.phase,room.round):pending.append(publish(room))
+            if pending:await asyncio.gather(*pending)
+    task=asyncio.create_task(loop())
+    yield
+    task.cancel()
+    try:await task
+    except asyncio.CancelledError:pass
