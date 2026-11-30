@@ -1,6 +1,6 @@
 {
   "status": "failed",
-  "verifiedAt": "2026-11-30T13:55:36.472809+00:00",
+  "verifiedAt": "2026-11-30T14:58:20.200251+00:00",
   "steps": {
     "octavusServerMotion": "failure",
     "browserImportClosure": "skipped",
@@ -17,7 +17,7 @@
       "Traceback (most recent call last):",
       "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/test_octavus_network75.py\", line 10, in test_30hz_commands_do_not_build_a_queue",
       "    room = Room('MAX', 'octavus')",
-      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/server.py\", line 108, in __init__",
+      "  File \"/home/runner/work/Browser-Gun-Game/Browser-Gun-Game/server.py\", line 109, in __init__",
       "    self.arena=ARENAS[map_id or DEFAULT.id]",
       "               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^",
       "KeyError: 'octavus'",
@@ -32,11 +32,11 @@
       "AssertionError: 225.28 != 409.6",
       "",
       "----------------------------------------------------------------------",
-      "Ran 13 tests in 0.448s",
+      "Ran 13 tests in 0.659s",
       "",
       "FAILED (failures=1, errors=5)",
-      "Octavus 120 wall resolves: coarse=47.03ms 2m=0.24ms speedup=199.9x",
-      "Octavus exact ground probes: reference=0.0025s accelerated=0.0003s speedup=8.5x"
+      "Octavus 120 wall resolves: coarse=74.26ms 2m=0.25ms speedup=294.3x",
+      "Octavus exact ground probes: reference=0.0038s accelerated=0.0004s speedup=10.8x"
     ]
   },
   "scope": "Automated tests; interactive browser gameplay still requires playtesting"
