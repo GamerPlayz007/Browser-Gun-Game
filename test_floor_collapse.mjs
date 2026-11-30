@@ -12,17 +12,17 @@ let seed=42;
 const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 function arena(mode='normal'){
  const s=e.create(mode,rng);e.begin(s);
- for(const b of s.players.slice(1)){b.wait=100;b.goal=null;s.fuses[e.index(b.x,b.y)]=100}
+ for(const b of s.players.slice(1)){b.wait=100;b.goal=null;s.fuses[b.level*e.AREA+e.index(b.x,b.y)]=100}
  return s
 }
-const s=arena(),p=s.players[0],original=e.index(p.x,p.y);
-assert.equal(s.board.length,144);assert.equal(Object.keys(s.fuses).length,8);
+const s=arena(),p=s.players[0],original=p.level*e.AREA+e.index(p.x,p.y);
+assert.equal(s.board.length,432);assert.equal(Object.keys(s.fuses).length,8);
 assert.equal(s.fuse_duration,1);assert.equal(s.fuses[original],1);
 assert.equal(e.safeTile(s,{x:10.5,y:10.5}),true);
 assert.equal(e.index(11.5,11.5),143);
 s.destination={x:p.x+1,y:p.y};
 for(let i=0;i<12;i++)e.step(s,.02);
-const second=e.index(p.x,p.y);
+const second=p.level*e.AREA+e.index(p.x,p.y);
 assert.notEqual(second,original);assert.ok(s.fuses[original]<1);
 assert.ok(s.fuses[second]>0);
 s.destination=null;
@@ -33,14 +33,21 @@ const j=arena(),q=j.players[0];
 Object.assign(q,{x:.5,y:.5});e.arm(j,q);j.destination={x:2.5,y:.5};
 e.step(j,.02,{x:0,y:0,jump:true});
 for(let i=0;i<15;i++)e.step(j,.02);
-assert.ok(q.height>0);assert.equal(j.fuses[1],undefined);
+assert.ok(q.height>0);assert.equal(j.fuses[2*e.AREA+1],undefined);
 for(let i=0;i<25;i++)e.step(j,.02);
-assert.equal(q.height,0);assert.ok(j.fuses[2]>0);assert.equal(j.fuses[1],undefined);
+assert.equal(q.height,0);assert.ok(j.fuses[2*e.AREA+2]>0);assert.equal(j.fuses[2*e.AREA+1],undefined);
 assert.equal(q.alive,true);
-const g=arena(),v=g.players[0];Object.assign(v,{x:.5,y:.5});g.holes=[0];
+const g=arena(),v=g.players[0];Object.assign(v,{x:.5,y:.5});g.holes=[2*e.AREA];
 e.step(g,.1);assert.ok(v.height<0);assert.equal(v.alive,true);
-for(let i=0;i<25;i++)e.step(g,.02);
-assert.equal(v.alive,false);assert.ok(v.height<=-1.15);
+for(let i=0;i<35;i++)e.step(g,.02);
+assert.equal(v.level,1);assert.equal(v.height,0);assert.equal(v.alive,true);assert.ok(g.fuses[e.AREA]>0);assert.equal(g.fuses[0],undefined);
+const through=arena(),t=through.players[0];Object.assign(t,{x:.5,y:.5});through.holes=[2*e.AREA,e.AREA];
+for(let i=0;i<50;i++)e.step(through,.02);
+assert.equal(t.level,0);assert.equal(t.alive,true);assert.equal(t.height,0);assert.ok(through.fuses[0]>0);
+const bottom=arena(),z=bottom.players[0];Object.assign(z,{x:.5,y:.5,level:0});bottom.holes=[0];
+e.step(bottom,.1);assert.equal(z.alive,true);assert.ok(z.height<0);
+for(let i=0;i<25;i++)e.step(bottom,.02);
+assert.equal(z.alive,false);assert.ok(z.height<=-1.15);
 const last=arena();for(const b of last.players.slice(1))b.alive=false;
 e.step(last,.02);assert.equal(last.phase,'done');assert.equal(last.result,'winner');
 const timeout=arena();timeout.elapsed=59.95;e.step(timeout,.1);
@@ -49,4 +56,4 @@ assert.equal(e.create('relaxed').fuse_duration,1.45);assert.equal(e.create('hard
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
 assert.ok(cat.includes('href:"/static/floor-collapse.html"'));
 assert.ok(cat.includes("m.id==='floor'?location.assign(m.href)"));
-console.log('Floor Collapse: balanced arena bounds, irreversible fuses, airborne tile immunity, delayed void death, victory, timeout and launch checks passed.');
+console.log('Floor Collapse: three floors, independent fuses, lower-floor landing, multi-floor falls, bottom-only void death, victory, timeout and launch checks passed.');
