@@ -16,16 +16,36 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(r.start(b,'normal',10))
         self.assertTrue(r.start(a,'normal',10))
         self.assertIsNone(r.add(None,'Late'))
-        r.board=[0]*64;r.board[0]=1;r.target=1
+        r.board=[0]*64;r.board[1]=1;r.board[2]=2;r.target=1
         a.update(x=.5,y=.5);b.update(x=1.5,y=.5)
         r.step(r.deadline,.05)
-        self.assertEqual(r.phase,'drop')
+        self.assertEqual(r.phase,'survive')
         self.assertTrue(a['alive']);self.assertFalse(b['alive'])
-        self.assertEqual(a['score'],125)
+        self.assertEqual(r.holes,{1});self.assertEqual(a['score'],0)
+        r.checkpoint=2;a.update(dest=(2.5,.5),jump_pending=True)
+        now=r.deadline-cp.SURVIVAL
+        for _ in range(34):
+            now+=.02;r.step(now,.02)
+        self.assertTrue(a['alive']);self.assertTrue(a['tagged'])
+        r.step(r.deadline,.05)
+        self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2)
+        self.assertEqual(r.holes,{1})
+        r.target=0
+        r.step(r.deadline,.05)
+        self.assertEqual(r.phase,'survive');self.assertTrue(a['alive'])
+        self.assertIn(1,r.holes);self.assertNotIn(2,r.holes)
+        r.checkpoint=2
         r.step(r.deadline,.05)
         self.assertEqual(r.phase,'done');self.assertEqual(r.winners,[a['id']])
+        self.assertEqual(a['score'],125)
         self.assertTrue(r.start(a,'hard',20))
         self.assertTrue(b['alive']);self.assertEqual(a['score'],0)
+    def test_walk_into_gap_eliminates(self):
+        r=cp.Room('GAP');a=r.add(None,'Alpha');r.add(None,'Beta')
+        r.start(a,'normal',10);r.phase='survive';r.holes={1};r.checkpoint=2
+        a.update(x=.5,y=.5,dest=(2.5,.5))
+        for i in range(20):r.step(10+(i+1)*.02,.02)
+        self.assertFalse(a['alive'])
     def test_movement_and_limits(self):
         r=cp.Room('MOVE');a=r.add(None,'Alpha');r.add(None,'Beta')
         r.start(a,'normal',10)
