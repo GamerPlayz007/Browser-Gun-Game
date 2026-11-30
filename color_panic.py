@@ -23,7 +23,7 @@ def name(v):
 class Room:
     def __init__(self,code):
         self.code=code;self.players={};self.host=None;self.phase='lobby';self.round=0
-        self.board=board();self.holes=set();self.target=0;self.duration=1.;self.deadline=0.;self.mode='normal';self.winners=[]
+        self.board=board();self.holes=set();self.checkpoint=None;self.target=0;self.duration=1.;self.deadline=0.;self.mode='normal';self.winners=[]
     def add(self,ws,nick):
         if self.phase not in ('lobby','done') or len(self.players)>=CAPACITY:return None
         i=next(i for i in range(CAPACITY) if i not in self.players)
@@ -48,7 +48,7 @@ class Room:
     def begin(self,now):
         self.round+=1
         # Each new round restores the floor. Two waves remove different colors.
-        self.board=board();self.holes=set();self.wave=1
+        self.board=board();self.holes=set();self.checkpoint=None;self.wave=1
         self.target=random.randrange(6)
         base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
         self.phase='choose';self.deadline=now+self.duration
@@ -81,6 +81,7 @@ class Room:
                     dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y'];length=math.hypot(dx,dy)
             p['jump']=max(0.,p['jump']-sub)
             if p['jump']<=0 and not self.safe(p):self.eliminate(p)
+            if self.phase=='survive' and p['alive'] and p['jump']<=0 and self.cell(p)==self.checkpoint:p['tagged']=True
     def step(self,now,dt):
         if self.phase not in ('choose','survive'):return
         dt=min(.1,max(0.,dt),max(0.,self.deadline-(now-dt)))
@@ -89,10 +90,15 @@ class Room:
         if self.phase=='choose':
             self.holes.update(i for i,c in enumerate(self.board) if c==self.target)
             self.phase='survive';self.duration=SURVIVAL;self.deadline=now+SURVIVAL
+            self.checkpoint=random.choice([i for i in range(64) if i not in self.holes])
             for p in self.players.values():
+                p['tagged']=p['alive'] and p['jump']<=0 and self.cell(p)==self.checkpoint
                 if p['alive'] and p['jump']<=0 and not self.safe(p):self.eliminate(p)
             return
+        for p in self.players.values():
+            if p['alive'] and not p.get('tagged',False):self.eliminate(p)
         if self.wave==1:
+            self.checkpoint=None
             self.wave=2;self.target=random.choice([c for c in range(6) if any(v==c and i not in self.holes for i,v in enumerate(self.board))])
             base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
             self.phase='choose';self.deadline=now+self.duration;return
@@ -104,9 +110,9 @@ class Room:
         else:self.begin(now)
     def snapshot(self,now):
         return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,wave=getattr(self,'wave',1),board=self.board,
-                    holes=sorted(self.holes),target=self.target,duration=self.duration,time=max(0,self.deadline-now),
+                    holes=sorted(self.holes),checkpoint=self.checkpoint,target=self.target,duration=self.duration,time=max(0,self.deadline-now),
                     elapsed=max(0,self.duration-max(0,self.deadline-now)) if self.phase=='survive' else 0,
-                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','jump')} for p in self.players.values()])
+                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','jump')}|{'tagged':p.get('tagged',False)} for p in self.players.values()])
 async def send(ws,data):
     if ws is not None and not ws.closed:
         try:await asyncio.wait_for(ws.send_json(data),.3)
