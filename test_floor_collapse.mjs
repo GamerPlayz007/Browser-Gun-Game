@@ -53,6 +53,24 @@ e.step(last,.02);assert.equal(last.phase,'done');assert.equal(last.result,'winne
 const timeout=arena();timeout.elapsed=59.95;e.step(timeout,.1);
 assert.equal(timeout.phase,'done');assert.equal(timeout.result,'survivor');
 assert.equal(e.create('relaxed').fuse_duration,1.45);assert.equal(e.create('hard').fuse_duration,.65);
+// All three floors occupy separate visible bands; rebasing local height must not teleport an avatar.
+const views=[0,1,2].map(level=>e.projectStack(6,6,level*e.LEVEL_GAP,960,710));
+assert.ok(views[2].y<views[1].y&&views[1].y<views[0].y);
+for(let level=0;level<3;level++){
+ const front=e.projectStack(12,12,level*e.LEVEL_GAP,960,710);
+ const back=e.projectStack(0,0,level*e.LEVEL_GAP,960,710);
+ assert.ok(front.y<710&&back.y>0&&back.x>0&&front.x<960);
+ const q=e.projectStack(4.5,8.5,level*e.LEVEL_GAP,960,710);
+ const p=e.inverseStack(q.x,q.y,level,960,710);
+ assert.ok(Math.abs(p.x-4.5)<1e-8&&Math.abs(p.y-8.5)<1e-8);
+}
+const before={level:2,height:-e.LEVEL_GAP},after={level:1,height:0};
+assert.equal(e.worldAltitude(before),e.worldAltitude(after));
+assert.equal(e.projectStack(5,5,e.worldAltitude(before),960,710).y,e.projectStack(5,5,e.worldAltitude(after),960,710).y);
+const descent=arena(),falling=descent.players[0];Object.assign(falling,{x:.5,y:.5});descent.holes=[2*e.AREA,e.AREA];
+let previous=e.projectStack(falling.x,falling.y,e.worldAltitude(falling),960,710).y;
+for(let i=0;i<50;i++){e.step(descent,.02);const next=e.projectStack(falling.x,falling.y,e.worldAltitude(falling),960,710).y;assert.ok(next>=previous-1e-8&&next-previous<24,'Descent must remain continuous');previous=next}
+assert.equal(falling.level,0);assert.equal(falling.alive,true);
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
 assert.ok(cat.includes('href:"/static/floor-collapse.html"'));
 assert.ok(cat.includes("m.id==='floor'?location.assign(m.href)"));
