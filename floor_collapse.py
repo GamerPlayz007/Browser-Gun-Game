@@ -63,12 +63,12 @@ class Room:
         if i not in self.holes and i not in self.fuses:
             self.fuses[i]=MODES[self.mode]
     def cell(self,p):
-        return min(N-1,max(0,int(p['y'])))*N+min(7,max(0,int(p['x'])))
+        return min(N-1,max(0,int(p['y'])))*N+min(N-1,max(0,int(p['x'])))
     def safe(self,p):
         # Test the player's footprint against nearby solid tiles, not only its center.
         x,y=p['x'],p['y']
-        for ty in range(max(0,math.floor(y-FOOT_RADIUS)),min(7,math.floor(y+FOOT_RADIUS))+1):
-            for tx in range(max(0,math.floor(x-FOOT_RADIUS)),min(7,math.floor(x+FOOT_RADIUS))+1):
+        for ty in range(max(0,math.floor(y-FOOT_RADIUS)),min(N-1,math.floor(y+FOOT_RADIUS))+1):
+            for tx in range(max(0,math.floor(x-FOOT_RADIUS)),min(N-1,math.floor(x+FOOT_RADIUS))+1):
                 if ty*N+tx in self.holes:continue
                 dx=x-max(tx,min(tx+1,x));dy=y-max(ty,min(ty+1,y))
                 if dx*dx+dy*dy<=FOOT_RADIUS**2+1e-9:return True
