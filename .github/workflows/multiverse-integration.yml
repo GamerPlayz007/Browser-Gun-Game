@@ -34,3 +34,5 @@ jobs:
                   file.write_text(script)
                   subprocess.run(['node','--check',str(file)],check=True)
           PY
+      - name: Color Panic arena and catalogue regressions
+        run: node test_color_panic.mjs
