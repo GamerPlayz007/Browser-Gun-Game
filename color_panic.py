@@ -5,6 +5,9 @@ from aiohttp import web, WSMsgType
 MAX_ROOMS=100
 N=8
 CAPACITY=8
+SURVIVAL=5.0
+JUMP_TIME=.58
+SPEED=5.8
 MODES={'relaxed':(7,4,.2),'normal':(5.3,2.8,.24),'hard':(4.4,2.35,.22)}
 STARTS=[(3.5,3.5),(1.5,1.5),(6.5,1.5),(1.5,6.5),(6.5,6.5),(3.5,1.5),(1.5,3.5),(5.5,5.5)]
 def board():
@@ -20,12 +23,12 @@ def name(v):
 class Room:
     def __init__(self,code):
         self.code=code;self.players={};self.host=None;self.phase='lobby';self.round=0
-        self.board=board();self.target=0;self.duration=1.;self.deadline=0.;self.mode='normal';self.winners=[]
+        self.board=board();self.holes=set();self.target=0;self.duration=1.;self.deadline=0.;self.mode='normal';self.winners=[]
     def add(self,ws,nick):
         if self.phase not in ('lobby','done') or len(self.players)>=CAPACITY:return None
         i=next(i for i in range(CAPACITY) if i not in self.players)
         x,y=STARTS[i]
-        p=dict(id=i,name=name(nick),ws=ws,x=x,y=y,alive=True,score=0,eliminated=0,dx=0.,dy=0.,dest=None,last_input=0.)
+        p=dict(id=i,name=name(nick),ws=ws,x=x,y=y,alive=True,score=0,eliminated=0,jump=0.,jump_held=False,jump_pending=False,dx=0.,dy=0.,dest=None,last_input=0.)
         self.players[i]=p
         if self.host is None:self.host=i
         return p
@@ -36,47 +39,74 @@ class Room:
     def start(self,p,mode,now):
         if p['id']!=self.host or self.phase not in ('lobby','done') or len(self.players)<2:return False
         self.mode=mode if isinstance(mode,str) and mode in MODES else 'normal'
-        self.round=0;self.winners=[]
+        self.round=0;self.winners=[];self.holes=set();self.board=board()
         for i,v in self.players.items():
             x,y=STARTS[i]
             v.update(x=x,y=y,alive=True,score=0,eliminated=0,dx=0.,dy=0.,dest=None,last_input=0.)
         self.begin(now)
         return True
     def begin(self,now):
-        self.round+=1;self.board=board();self.target=random.randrange(6)
+        self.round+=1
+        # Each new round restores the floor. Two waves remove different colors.
+        self.board=board();self.holes=set();self.wave=1
+        self.target=random.randrange(6)
         base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
         self.phase='choose';self.deadline=now+self.duration
-        for p in self.players.values():p.update(dx=0.,dy=0.,dest=None,last_input=0.)
+        for p in self.players.values():p.update(dx=0.,dy=0.,dest=None,last_input=0.,jump=0.,jump_held=False,jump_pending=False)
+    def cell(self,p):
+        return min(7,max(0,int(p['y'])))*8+min(7,max(0,int(p['x'])))
     def safe(self,p):
-        return self.board[min(7,max(0,int(p['y'])))*8+min(7,max(0,int(p['x'])))]==self.target
+        return self.cell(p) not in self.holes
+    def eliminate(self,p):
+        p.update(alive=False,eliminated=self.round,jump=0.,jump_pending=False,dx=0.,dy=0.,dest=None)
+    def move(self,p,now,dt):
+        if not p['alive']:return
+        # A jump begins only on solid ground; landing in a gap eliminates.
+        if p['jump_pending'] and p['jump']<=0 and self.safe(p):
+            p['jump']=JUMP_TIME
+        p['jump_pending']=False
+        dx,dy=p['dx'],p['dy']
+        if now-p['last_input']>.4:dx=dy=0.
+        if p['dest'] is not None:dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y']
+        length=math.hypot(dx,dy)
+        # Small substeps keep ground collision reliable at normal server ticks.
+        remaining=dt
+        while remaining>1e-7 and p['alive']:
+            sub=min(remaining,.02);remaining-=sub
+            if length>.015:
+                distance=min(length,SPEED*sub)
+                p['x']=num(p['x']+dx/length*distance,.15,7.85)
+                p['y']=num(p['y']+dy/length*distance,.15,7.85)
+                if p['dest'] is not None:
+                    dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y'];length=math.hypot(dx,dy)
+            p['jump']=max(0.,p['jump']-sub)
+            if p['jump']<=0 and not self.safe(p):self.eliminate(p)
     def step(self,now,dt):
+        if self.phase not in ('choose','survive'):return
+        dt=min(.1,max(0.,dt),max(0.,self.deadline-(now-dt)))
+        for p in self.players.values():self.move(p,now,dt)
+        if now<self.deadline:return
         if self.phase=='choose':
+            self.holes.update(i for i,c in enumerate(self.board) if c==self.target)
+            self.phase='survive';self.duration=SURVIVAL;self.deadline=now+SURVIVAL
             for p in self.players.values():
-                if not p['alive']:continue
-                dx,dy=p['dx'],p['dy']
-                if now-p['last_input']>.4:dx=dy=0.
-                if p['dest'] is not None:dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y']
-                length=math.hypot(dx,dy)
-                if length>.015:
-                    distance=min(length,5.8*min(.1,max(0,dt),max(0,self.deadline-(now-dt))))
-                    p['x']=num(p['x']+dx/length*distance,.15,7.85)
-                    p['y']=num(p['y']+dy/length*distance,.15,7.85)
-            if now>=self.deadline:
-                self.phase='drop';self.deadline=now+1.35
-                for p in self.players.values():
-                    if p['alive'] and not self.safe(p):p['alive']=False;p['eliminated']=self.round
-                    if p['alive']:p['score']+=100+25*self.round
-                    p.update(dx=0.,dy=0.,dest=None)
-        elif self.phase=='drop' and now>=self.deadline:
-            survivors=[p['id'] for p in self.players.values() if p['alive']]
-            if len(survivors)<=1 or self.round>=12:
-                self.phase='done';self.winners=survivors;self.deadline=0.
-            else:self.begin(now)
+                if p['alive'] and p['jump']<=0 and not self.safe(p):self.eliminate(p)
+            return
+        if self.wave==1:
+            self.wave=2;self.target=random.choice([c for c in range(6) if any(v==c and i not in self.holes for i,v in enumerate(self.board))])
+            base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
+            self.phase='choose';self.deadline=now+self.duration;return
+        for p in self.players.values():
+            if p['alive']:p['score']+=100+25*self.round
+        survivors=[p['id'] for p in self.players.values() if p['alive']]
+        if len(survivors)<=1 or self.round>=12:
+            self.phase='done';self.winners=survivors;self.deadline=0.
+        else:self.begin(now)
     def snapshot(self,now):
-        return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,board=self.board,
-                    target=self.target,duration=self.duration,time=max(0,self.deadline-now),
-                    elapsed=max(0,1.35-max(0,self.deadline-now)) if self.phase=='drop' else (1.35 if self.phase=='done' else 0),
-                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated')} for p in self.players.values()])
+        return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,wave=getattr(self,'wave',1),board=self.board,
+                    holes=sorted(self.holes),target=self.target,duration=self.duration,time=max(0,self.deadline-now),
+                    elapsed=max(0,self.duration-max(0,self.deadline-now)) if self.phase=='survive' else 0,
+                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','jump')} for p in self.players.values()])
 async def send(ws,data):
     if ws is not None and not ws.closed:
         try:await asyncio.wait_for(ws.send_json(data),.3)
@@ -115,14 +145,17 @@ async def socket(request):
             if room.players.get(p['id']) is not p:break
             if kind=='leave':break
             if kind=='input':
-                if now-last<.035 or room.phase!='choose' or not p['alive']:continue
+                if now-last<.035 or room.phase not in ('choose','survive') or not p['alive']:continue
                 last=now
                 x,y=num(d.get('x'),-1,1),num(d.get('y'),-1,1);p.update(dx=x,dy=y,last_input=now)
+                jumping=d.get('jump') is True
+                if jumping and not p['jump_held']:p['jump_pending']=True
+                p['jump_held']=jumping
                 if x or y:p['dest']=None
                 elif d.get('stop') is True:p['dest']=None
                 continue
             if kind=='tile':
-                if room.phase!='choose' or not p['alive'] or now-last_tile<.035:continue
+                if room.phase not in ('choose','survive') or not p['alive'] or now-last_tile<.035:continue
                 last_tile=now;x,y=d.get('x'),d.get('y')
                 if type(x) is int and type(y) is int and 0<=x<8 and 0<=y<8:p.update(dest=(x+.5,y+.5),dx=0.,dy=0.)
             elif kind=='start':
@@ -146,9 +179,9 @@ async def ticker(app):
                 for p in list(room.players.values()):
                     if p['ws'].closed:room.remove(p)
                 if not room.players:rooms.pop(code,None);continue
-                before=(room.phase,room.round)
+                before=(room.phase,room.round,getattr(room,'wave',1))
                 room.step(now,dt)
-                if count%2==0 or before!=(room.phase,room.round):pending.append(publish(room))
+                if count%2==0 or before!=(room.phase,room.round,getattr(room,'wave',1)):pending.append(publish(room))
             if pending:await asyncio.gather(*pending)
     task=asyncio.create_task(loop())
     yield
