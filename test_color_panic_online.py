@@ -17,7 +17,7 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(r.start(a,'normal',10))
         self.assertIsNone(r.add(None,'Late'))
         self.assertEqual(r.duration,3)
-        r.board=[0]*64;r.board[1]=1;r.board[60]=2;r.board[61]=3;r.board[62]=4;r.target=1
+        r.board=[0]*64;r.board[1]=1;r.board[60]=2;r.board[61]=3;r.board[62]=4;r.board[63]=5;r.target=1
         a.update(x=.5,y=.5);b.update(x=1.5,y=.5)
         r.step(r.deadline,.05)
         self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2)
@@ -38,8 +38,12 @@ class EngineTests(unittest.TestCase):
         for target in (2,3,4):
             r.target=target
             r.step(r.deadline,.05)
+            self.assertEqual(r.phase,'choose');self.assertEqual(r.round,1)
+        self.assertEqual(r.wave,5);self.assertEqual(r.remaining_colors(),[0,5])
+        r.target=5;r.step(r.deadline,.05)
+        self.assertEqual(r.remaining_colors(),[0])
         self.assertEqual(r.phase,'done');self.assertEqual(r.winners,[a['id']])
-        self.assertEqual(r.holes,{1,60,61,62});self.assertEqual(a['score'],125)
+        self.assertEqual(r.holes,{1,60,61,62,63});self.assertEqual(a['score'],125)
         self.assertTrue(r.start(a,'hard',20))
         self.assertTrue(b['alive']);self.assertEqual(a['score'],0)
         self.assertEqual(r.duration,2.4)
@@ -58,7 +62,7 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(a['alive']);self.assertLessEqual(a['height'],cp.VOID_DEPTH)
     def test_final_collapse_resolves_before_awarding_winner(self):
         r=cp.Room('LAST');a=r.add(None,'Alpha');b=r.add(None,'Beta')
-        r.start(a,'normal',10);r.board=[0]*64;r.board[1]=1;r.target=1;r.wave=4
+        r.start(a,'normal',10);r.board=[0]*64;r.board[1]=1;r.target=1;r.wave=5
         a.update(x=1.5,y=.5);b['alive']=False
         now=r.deadline;r.step(now,.05)
         self.assertTrue(r.resolving);self.assertTrue(a['alive'])
