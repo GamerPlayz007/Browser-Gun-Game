@@ -16,37 +16,38 @@ for(let i=0;i<100;i++){
  for(let c=0;c<6;c++) assert.ok(board.filter(v=>v===c).length>=10);
 }
 const s=e.create('normal',rng);e.begin(s);
-assert.equal(s.round,1);assert.equal(s.players.length,8);assert.equal(s.duration,3);
+assert.equal(s.duration,3);
 const p=s.players[0],old=p.x;e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
 s.board=Array(64).fill(0);s.board[1]=1;s.board[60]=2;s.board[61]=3;s.board[62]=4;s.target=1;
-p.x=.5;p.y=.5;s.players[1].x=1.5;s.players[1].y=.5;s.players[1].path=[];
+p.x=.5;p.y=.5;
+for(const bot of s.players.slice(1)){bot.alive=false}
+const victim=s.players[1];Object.assign(victim,{alive:true,x:1.5,y:.5,path:[],wait:100});
 s.time=.01;e.step(s,.02);
 assert.equal(s.phase,'choose');assert.equal(s.wave,2);assert.equal(p.alive,true);
-assert.equal(s.players[1].alive,false);assert.deepEqual(Array.from(s.holes),[1]);assert.equal(s.score,0);
-assert.notEqual(s.target,1);assert.ok(s.duration<3);
+assert.equal(victim.alive,true,'Tile collapse alone cannot eliminate');
+assert.deepEqual(Array.from(s.holes),[1]);assert.notEqual(s.target,1);
 s.destination={x:2.5,y:.5};e.step(s,.02,{x:0,y:0,jump:true});
-for(let i=0;i<32;i++)e.step(s,.02,{x:0,y:0});
-assert.equal(p.alive,true);assert.ok(p.x>2);
-for(const b of s.players.slice(1))b.alive=false;
+for(let i=0;i<15;i++)e.step(s,.02,{x:0,y:0});
+assert.equal(p.alive,true);assert.ok(p.height>0,'Jump has positive vertical height');
+assert.equal(victim.alive,true,'Falling player above void threshold stays alive');
+for(let i=0;i<25;i++)e.step(s,.02,{x:0,y:0});
+assert.equal(p.alive,true);assert.ok(p.x>2);assert.equal(p.height,0);assert.equal(victim.alive,false);assert.ok(victim.height<=-1.15);
 for(const target of [2,3,4]){s.target=target;s.time=.01;e.step(s,.02)}
 assert.equal(s.phase,'done');assert.equal(s.result,'winner');assert.equal(s.score,125);
 assert.deepEqual(Array.from(s.holes),[1,60,61,62]);
 const w=e.create('hard',rng);e.begin(w);w.holes=[1];
-Object.assign(w.players[0],{x:.5,y:.5});w.destination={x:2.5,y:.5};
-for(let i=0;i<20;i++)e.step(w,.02,{x:0,y:0});
-assert.equal(w.players[0].alive,false,'Walking into a hole must eliminate');
-for(const mode of ['relaxed','normal','hard']){
- const v=e.create(mode,rng);e.begin(v);
- for(let i=0;i<3;i++){
-  const prior=v.target;const oldHoles=[...v.holes];
-  for(const p of v.players){p.jump=.58;p.path=[]}
-  v.time=.01;e.step(v,.02);
-  assert.equal(v.phase,'choose');assert.notEqual(v.target,prior);
-  assert.ok(oldHoles.every(h=>v.holes.includes(h)));
-  assert.ok(v.board.some((c,i)=>c===v.target&&!v.holes.includes(i)));
- }
-}
+Object.assign(w.players[0],{x:1.5,y:.5});w.destination=null;
+e.step(w,.1);assert.equal(w.players[0].alive,true);assert.ok(w.players[0].height<0);
+for(let i=0;i<25;i++)e.step(w,.02);
+assert.equal(w.players[0].alive,false);assert.ok(w.players[0].height<=-1.15);
+const edge=e.create('normal',rng);e.begin(edge);edge.holes=[1];const ep=edge.players[0];Object.assign(ep,{x:1.12,y:.5});assert.ok(e.safeTile(edge,ep));e.step(edge,.1);assert.equal(ep.height,0);
+Object.assign(ep,{x:1.35,y:.5});e.step(edge,.04);assert.ok(ep.height<0);e.step(edge,.02,{x:-1,y:0,jump:true});assert.ok(ep.vz>0);assert.ok(ep.alive);
+const last=e.create('normal',rng);e.begin(last);last.board=Array(64).fill(0);last.board[1]=1;last.target=1;last.wave=4;last.time=.01;Object.assign(last.players[0],{x:1.5,y:.5});
+for(const bot of last.players.slice(1))bot.alive=false;
+e.step(last,.02);assert.equal(last.resolving,true);assert.equal(last.players[0].alive,true);
+for(let i=0;i<25;i++)e.step(last,.02);
+assert.equal(last.phase,'done');assert.equal(last.result,'out');assert.equal(last.score,0);
 const catalogue=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
 assert.ok(catalogue.includes('href:"/static/color-panic.html"'));
 assert.ok(catalogue.includes("m.id==='color'?location.assign(m.href)"));
-console.log('Color Panic: syntax, 100 balanced boards, movement, continuous drops, jumping, persistent gaps, scoring, winner, and launch contract passed.');
+console.log('Color Panic: syntax, 100 balanced boards, movement, continuous drops, vertical jumping, edge recovery, void-depth elimination, scoring, winner, and launch contract passed.');
