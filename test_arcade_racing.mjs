@@ -46,5 +46,10 @@ for(let i=0;i<8;i++){e.move(left,.02,i*.02,{throttle:1,steer:-1});e.move(right,.
 assert.ok(left.heading<right.heading);assert.ok(left.lane<right.lane);assert.ok(left.steering<0&&right.steering>0);
 const forward=e.pose(230,0,0),turned=e.pose(230,0,.4);assert.ok(Math.abs(turned.angle-forward.angle-.4)<1e-8);
 for(let i=0;i<360;i++){const a=e.center(i*5),b=e.center((i+1)*5);assert.ok(Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-5*e.WORLD_SCALE)<1)}
+assert.equal(e.SECTORS.length,5);
+for(let i=0;i<5;i++)assert.equal(e.sectorIndex([.1,.3,.5,.73,.92][i]*e.LENGTH),i);
+assert.equal(e.elevation(0),e.elevation(e.LENGTH));assert.ok(e.elevation(.77*e.LENGTH)>30);
+for(let i=0;i<360;i++){const d=i*5;assert.ok(Math.abs(e.elevation(d+5)-e.elevation(d))<2);assert.ok(Number.isFinite(e.bend(d)))}
+const high=e.elevation(.77*e.LENGTH);assert.equal(e.cameraSpace({x:1,y:0},{x:0,y:0,angle:0,height:high},high).y,0);
 const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');assert.ok(cat.includes('href:"/static/arcade-racing.html"'));assert.ok(cat.includes("m.id==='race'?location.assign(m.href)"));
 console.log('Arcade Racing: countdown, acceleration, drift, boost, pads, off-track penalty, three laps, AI finishes and launch passed.');
