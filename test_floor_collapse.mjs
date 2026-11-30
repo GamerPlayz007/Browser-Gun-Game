@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('./static/floor-collapse.html',import.meta.url),'utf8');
+const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+assert.equal(scripts.length,2);
+for(const script of scripts)new vm.Script(script);
+const sandbox=vm.createContext({});
+vm.runInContext(scripts[0]+'\nglobalThis.engine=FLOOR;',sandbox);
+const e=sandbox.engine;
+let seed=42;
+const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+function arena(mode='normal'){
+ const s=e.create(mode,rng);e.begin(s);
+ for(const b of s.players.slice(1)){b.wait=100;b.goal=null;s.fuses[e.index(b.x,b.y)]=100}
+ return s
+}
+const s=arena(),p=s.players[0],original=e.index(p.x,p.y);
+assert.equal(s.board.length,144);assert.equal(Object.keys(s.fuses).length,8);
+assert.equal(s.fuse_duration,1);assert.equal(s.fuses[original],1);
+assert.equal(e.safeTile(s,{x:10.5,y:10.5}),true);
+assert.equal(e.index(11.5,11.5),143);
+s.destination={x:p.x+1,y:p.y};
+for(let i=0;i<12;i++)e.step(s,.02);
+const second=e.index(p.x,p.y);
+assert.notEqual(second,original);assert.ok(s.fuses[original]<1);
+assert.ok(s.fuses[second]>0);
+s.destination=null;
+for(let i=0;i<40;i++)e.step(s,.02);
+assert.ok(s.holes.includes(original));assert.equal(s.fuses[original],undefined);
+assert.equal(p.alive,true);
+const j=arena(),q=j.players[0];
+Object.assign(q,{x:.5,y:.5});e.arm(j,q);j.destination={x:2.5,y:.5};
+e.step(j,.02,{x:0,y:0,jump:true});
+for(let i=0;i<15;i++)e.step(j,.02);
+assert.ok(q.height>0);assert.equal(j.fuses[1],undefined);
+for(let i=0;i<25;i++)e.step(j,.02);
+assert.equal(q.height,0);assert.ok(j.fuses[2]>0);assert.equal(j.fuses[1],undefined);
+assert.equal(q.alive,true);
+const g=arena(),v=g.players[0];Object.assign(v,{x:.5,y:.5});g.holes=[0];
+e.step(g,.1);assert.ok(v.height<0);assert.equal(v.alive,true);
+for(let i=0;i<25;i++)e.step(g,.02);
+assert.equal(v.alive,false);assert.ok(v.height<=-1.15);
+const last=arena();for(const b of last.players.slice(1))b.alive=false;
+e.step(last,.02);assert.equal(last.phase,'done');assert.equal(last.result,'winner');
+const timeout=arena();timeout.elapsed=59.95;e.step(timeout,.1);
+assert.equal(timeout.phase,'done');assert.equal(timeout.result,'survivor');
+assert.equal(e.create('relaxed').fuse_duration,1.45);assert.equal(e.create('hard').fuse_duration,.65);
+const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
+assert.ok(cat.includes('href:"/static/floor-collapse.html"'));
+assert.ok(cat.includes("m.id==='floor'?location.assign(m.href)"));
+console.log('Floor Collapse: balanced arena bounds, irreversible fuses, airborne tile immunity, delayed void death, victory, timeout and launch checks passed.');
