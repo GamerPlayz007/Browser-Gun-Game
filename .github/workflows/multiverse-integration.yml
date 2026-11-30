@@ -36,3 +36,5 @@ jobs:
           PY
       - name: Color Panic arena and catalogue regressions
         run: node test_color_panic.mjs
+      - name: Color Panic server and two-client multiplayer regressions
+        run: python -m unittest -v test_color_panic_online
