@@ -18,7 +18,7 @@ for(let i=0;i<100;i++){
 const s=e.create('normal',rng);e.begin(s);
 assert.equal(s.duration,3);
 const p=s.players[0],old=p.x;e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
-s.board=Array(64).fill(0);s.board[1]=1;s.board[60]=2;s.board[61]=3;s.board[62]=4;s.target=1;
+s.board=Array(64).fill(0);s.board[1]=1;s.board[60]=2;s.board[61]=3;s.board[62]=4;s.board[63]=5;s.target=1;
 p.x=.5;p.y=.5;
 for(const bot of s.players.slice(1)){bot.alive=false}
 const victim=s.players[1];Object.assign(victim,{alive:true,x:1.5,y:.5,path:[],wait:100});
@@ -32,9 +32,12 @@ assert.equal(p.alive,true);assert.ok(p.height>0,'Jump has positive vertical heig
 assert.equal(victim.alive,true,'Falling player above void threshold stays alive');
 for(let i=0;i<25;i++)e.step(s,.02,{x:0,y:0});
 assert.equal(p.alive,true);assert.ok(p.x>2);assert.equal(p.height,0);assert.equal(victim.alive,false);assert.ok(victim.height<=-1.15);
-for(const target of [2,3,4]){s.target=target;s.time=.01;e.step(s,.02)}
+for(const target of [2,3,4]){s.target=target;s.time=.01;e.step(s,.02);assert.equal(s.phase,'choose');assert.equal(s.round,1)}
+assert.equal(s.wave,5);assert.deepEqual(Array.from(e.remainingColors(s)),[0,5]);
+s.target=5;s.time=.01;e.step(s,.02);
+assert.deepEqual(Array.from(e.remainingColors(s)),[0]);
 assert.equal(s.phase,'done');assert.equal(s.result,'winner');assert.equal(s.score,125);
-assert.deepEqual(Array.from(s.holes),[1,60,61,62]);
+assert.deepEqual(Array.from(s.holes),[1,60,61,62,63]);
 const w=e.create('hard',rng);e.begin(w);w.holes=[1];
 Object.assign(w.players[0],{x:1.5,y:.5});w.destination=null;
 e.step(w,.1);assert.equal(w.players[0].alive,true);assert.ok(w.players[0].height<0);
@@ -42,7 +45,7 @@ for(let i=0;i<25;i++)e.step(w,.02);
 assert.equal(w.players[0].alive,false);assert.ok(w.players[0].height<=-1.15);
 const edge=e.create('normal',rng);e.begin(edge);edge.holes=[1];const ep=edge.players[0];Object.assign(ep,{x:1.12,y:.5});assert.ok(e.safeTile(edge,ep));e.step(edge,.1);assert.equal(ep.height,0);
 Object.assign(ep,{x:1.35,y:.5});e.step(edge,.04);assert.ok(ep.height<0);e.step(edge,.02,{x:-1,y:0,jump:true});assert.ok(ep.vz>0);assert.ok(ep.alive);
-const last=e.create('normal',rng);e.begin(last);last.board=Array(64).fill(0);last.board[1]=1;last.target=1;last.wave=4;last.time=.01;Object.assign(last.players[0],{x:1.5,y:.5});
+const last=e.create('normal',rng);e.begin(last);last.board=Array(64).fill(0);last.board[1]=1;last.target=1;last.wave=5;last.time=.01;Object.assign(last.players[0],{x:1.5,y:.5});
 for(const bot of last.players.slice(1))bot.alive=false;
 e.step(last,.02);assert.equal(last.resolving,true);assert.equal(last.players[0].alive,true);
 for(let i=0;i<25;i++)e.step(last,.02);
