@@ -42,3 +42,7 @@ jobs:
         run: node test_floor_collapse.mjs
       - name: Floor Collapse server and two-client multiplayer regressions
         run: python -m unittest -v test_floor_collapse_online
+      - name: Arcade Racing client regressions
+        run: node test_arcade_racing.mjs
+      - name: Arcade Racing server and private rooms
+        run: python -m unittest -v test_arcade_racing_online
