@@ -13,7 +13,7 @@ RECOVER_DEPTH=-.18
 FOOT_RADIUS=.19
 COYOTE=.10
 SPEED=5.8
-MODES={'relaxed':(4.0,2.0,.15),'normal':(3.0,1.4,.12),'hard':(2.4,1.1,.10)}
+MODES={'relaxed':(2.5,2.5,0),'normal':(1.5,1.5,0),'hard':(1.1,1.1,0)}
 STARTS=[(3.5,3.5),(1.5,1.5),(6.5,1.5),(1.5,6.5),(6.5,6.5),(3.5,1.5),(1.5,3.5),(5.5,5.5)]
 def board():
     b=[i%6 for i in range(64)]
