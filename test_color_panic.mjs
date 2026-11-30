@@ -16,14 +16,14 @@ for(let i=0;i<100;i++){
  for(let c=0;c<6;c++) assert.ok(board.filter(v=>v===c).length>=10);
 }
 const s=e.create('normal',rng);e.begin(s);
-assert.equal(s.duration,3);
+assert.equal(s.duration,1.5);
 const p=s.players[0],old=p.x;e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
 s.board=Array(64).fill(0);s.board[1]=1;s.board[60]=2;s.board[61]=3;s.board[62]=4;s.board[63]=5;s.target=1;
 p.x=.5;p.y=.5;
 for(const bot of s.players.slice(1)){bot.alive=false}
 const victim=s.players[1];Object.assign(victim,{alive:true,x:1.5,y:.5,path:[],wait:100});
 s.time=.01;e.step(s,.02);
-assert.equal(s.phase,'choose');assert.equal(s.wave,2);assert.equal(p.alive,true);
+assert.equal(s.phase,'choose');assert.equal(s.wave,2);assert.equal(s.duration,1.5);assert.equal(p.alive,true);
 assert.equal(victim.alive,true,'Tile collapse alone cannot eliminate');
 assert.deepEqual(Array.from(s.holes),[1]);assert.notEqual(s.target,1);
 s.destination={x:2.5,y:.5};e.step(s,.02,{x:0,y:0,jump:true});
