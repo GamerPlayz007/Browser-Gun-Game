@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('./static/arcade-racing.html',import.meta.url),'utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+assert.equal(scripts.length,2);
+scripts.forEach(s=>new vm.Script(s));
+const ctx=vm.createContext({});vm.runInContext(scripts[0]+'\nglobalThis.engine=RACE;',ctx);
+const e=ctx.engine;
+const s=e.begin(e.create()),p=s.players[0];
+for(let i=0;i<20;i++)e.step(s,.1,{throttle:1});assert.equal(s.phase,'countdown');assert.equal(p.distance,0);
+for(let i=0;i<10;i++)e.step(s,.1);assert.equal(s.phase,'race');
+for(let i=0;i<20;i++)e.step(s,.05,{throttle:1});assert.ok(p.speed>50);assert.ok(p.distance>0);
+const k=e.kart(0);k.speed=130;k.energy=30;
+e.move(k,.1,1,{throttle:1,steer:.6,drift:true});assert.ok(k.drifting);assert.ok(k.energy>30);
+const energy=k.energy;e.move(k,.1,1.1,{throttle:1,boost:true});assert.ok(k.boosting);assert.ok(k.energy<energy);
+const pad=e.kart(0);pad.distance=e.PADS[0]*e.LENGTH-3;pad.lane=-.55;pad.speed=100;pad.energy=0;
+e.move(pad,.05,2,{throttle:1});assert.equal(pad.energy,35);
+const off=e.kart(0);off.speed=170;off.lane=1.25;e.move(off,.1,1,{throttle:1,boost:true});assert.ok(off.offroad);assert.equal(off.boosting,false);assert.ok(off.speed<170);
+const finish=e.kart(0);finish.distance=e.LAPS*e.LENGTH-2;finish.speed=100;e.move(finish,.05,17,{throttle:1});assert.equal(finish.finish,17);assert.equal(finish.distance,5400);assert.equal(finish.speed,0);
+for(let i=0;i<5000&&s.phase!=='done';i++)e.step(s,.02,{throttle:1,steer:.12,boost:true});
+assert.equal(s.phase,'done');assert.equal(s.players[0].distance,5400);assert.ok(s.players.every(p=>p.finish!==null));assert.equal(s.winners.length,1);
+for(let i=0;i<240;i++){const a=e.pose(i*e.LENGTH/240);assert.ok(Number.isFinite(a.x)&&Number.isFinite(a.y)&&Number.isFinite(a.angle))}
+const a=e.center(0),b=e.center(e.LENGTH);assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-8);
+const cat=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');assert.ok(cat.includes('href:"/static/arcade-racing.html"'));assert.ok(cat.includes("m.id==='race'?location.assign(m.href)"));
+console.log('Arcade Racing: countdown, acceleration, drift, boost, pads, off-track penalty, three laps, AI finishes and launch passed.');
