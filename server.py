@@ -698,7 +698,7 @@ async def dust_preview_status64(request):
 
 def make_app():
     app=web.Application(client_max_size=4096,middlewares=[cache_policy]);app['perf36']=ServerMetrics();app.router.add_get('/',index);app.router.add_get('/crossfire',classic_arena);app.router.add_get('/health',health)
-    app.router.add_get('/api/maps',list_maps);app.router.add_get('/api/dust-corridor/preview64',dust_preview_status64);app.router.add_post('/api/rooms',create_room);app.router.add_get('/api/rooms',list_rooms65);app.router.add_get('/api/rooms/{code}',room_info);app.router.add_get('/ws/nexus',nexus_parties.socket);app.router.add_get('/ws/color-panic',color_panic.socket);app.router.add_get('/ws/{code}',socket);app.router.add_static('/static/',ROOT/'static');app.cleanup_ctx.append(lifecycle);app.cleanup_ctx.append(nexus_parties.ticker);app.cleanup_ctx.append(color_panic.ticker);return app
+    app.router.add_get('/api/maps',list_maps);app.router.add_get('/api/dust-corridor/preview64',dust_preview_status64);app.router.add_post('/api/rooms',create_room);app.router.add_get('/api/rooms',list_rooms65);app.router.add_get('/api/rooms/{code}',room_info);app.router.add_get('/ws/nexus',nexus_parties.socket);app.router.add_get('/ws/color-panic',color_panic.socket);app.router.add_get('/ws/{code}',socket);app.router.add_static('/static/',ROOT/'static');app.cleanup_ctx.append(lifecycle);app.cleanup_ctx.append(nexus_parties.ticker);app['color_panic_rooms']={};app.cleanup_ctx.append(color_panic.ticker);return app
 if __name__=='__main__':
     # Small synthetic Octavus regressions run before accepting players.
     # On a failure Render retains the last healthy deployment instead of
