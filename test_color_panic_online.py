@@ -16,11 +16,11 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(r.start(b,'normal',10))
         self.assertTrue(r.start(a,'normal',10))
         self.assertIsNone(r.add(None,'Late'))
-        self.assertEqual(r.duration,3)
+        self.assertEqual(r.duration,1.5)
         r.board=[0]*64;r.board[1]=1;r.board[60]=2;r.board[61]=3;r.board[62]=4;r.board[63]=5;r.target=1
         a.update(x=.5,y=.5);b.update(x=1.5,y=.5)
         r.step(r.deadline,.05)
-        self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2)
+        self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2);self.assertEqual(r.duration,1.5)
         self.assertTrue(a['alive']);self.assertTrue(b['alive'])
         self.assertEqual(r.holes,{1});self.assertEqual(a['score'],0)
         self.assertNotEqual(r.target,1)
@@ -46,7 +46,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(r.holes,{1,60,61,62,63});self.assertEqual(a['score'],125)
         self.assertTrue(r.start(a,'hard',20))
         self.assertTrue(b['alive']);self.assertEqual(a['score'],0)
-        self.assertEqual(r.duration,2.4)
+        self.assertEqual(r.duration,1.1)
     def test_void_depth_and_edge_recovery(self):
         r=cp.Room('GAP');a=r.add(None,'Alpha');r.add(None,'Beta')
         r.start(a,'normal',10);r.holes={1}
