@@ -49,7 +49,7 @@ class Room:
         self.round+=1
         # Each new round restores the floor. Two waves remove different colors.
         self.board=board();self.holes=set();self.checkpoint=None;self.wave=1
-        self.target=random.randrange(6)
+        self.target=random.choice([c for c in range(6) if self.round==1 or c!=self.target])
         base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
         self.phase='choose';self.deadline=now+self.duration
         for p in self.players.values():p.update(dx=0.,dy=0.,dest=None,last_input=0.,jump=0.,jump_held=False,jump_pending=False)
@@ -95,11 +95,10 @@ class Room:
                 p['tagged']=p['alive'] and p['jump']<=0 and self.cell(p)==self.checkpoint
                 if p['alive'] and p['jump']<=0 and not self.safe(p):self.eliminate(p)
             return
-        for p in self.players.values():
-            if p['alive'] and not p.get('tagged',False):self.eliminate(p)
+        # Checkpoints are optional navigation markers, never an elimination condition.
         if self.wave==1:
             self.checkpoint=None
-            self.wave=2;self.target=random.choice([c for c in range(6) if any(v==c and i not in self.holes for i,v in enumerate(self.board))])
+            self.wave=2;self.target=random.choice([c for c in range(6) if c!=self.target and any(v==c and i not in self.holes for i,v in enumerate(self.board))])
             base,minimum,dec=MODES[self.mode];self.duration=max(minimum,base-(self.round-1)*dec)
             self.phase='choose';self.deadline=now+self.duration;return
         for p in self.players.values():
