@@ -5,7 +5,7 @@ from aiohttp import web, WSMsgType
 MAX_ROOMS=100
 N=8
 CAPACITY=8
-WAVES=4
+WAVES=5
 JUMP_SPEED=5.6
 GRAVITY=17.0
 VOID_DEPTH=-1.15
@@ -50,8 +50,10 @@ class Room:
             v.update(x=x,y=y,alive=True,score=0,eliminated=0,dx=0.,dy=0.,dest=None,last_input=0.)
         self.begin(now)
         return True
+    def remaining_colors(self):
+        return sorted({c for i,c in enumerate(self.board) if i not in self.holes})
     def warn(self,now):
-        choices=[c for c in range(6) if (self.round==1 and self.wave==1 or c!=self.target) and any(v==c and i not in self.holes for i,v in enumerate(self.board))]
+        choices=[c for c in self.remaining_colors() if self.round==1 and self.wave==1 or c!=self.target]
         self.target=random.choice(choices)
         base,minimum,dec=MODES[self.mode]
         self.duration=max(minimum,base-((self.round-1)*WAVES+self.wave-1)*dec)
@@ -121,22 +123,22 @@ class Room:
         if not any(p['alive'] for p in self.players.values()):
             self.phase='done';self.winners=[];self.resolving=False;self.deadline=0.;return
         if self.resolving:
-            if all(not p['alive'] or (self.safe(p) and p['height']>=RECOVER_DEPTH) for p in self.players.values()):
+            if all(not p['alive'] or (self.safe(p) and p['grounded']) for p in self.players.values()):
                 self.finish_round(now)
             return
         if now<self.deadline:return
         self.last_drop=[i for i,c in enumerate(self.board) if c==self.target and i not in self.holes]
         self.holes.update(self.last_drop);self.drop_at=now
         # Removing support starts a physical fall, never an instant elimination.
-        if self.wave>=WAVES:
+        if len(self.remaining_colors())==1:
             self.resolving=True
-            if all(not p['alive'] or (self.safe(p) and p['height']>=RECOVER_DEPTH) for p in self.players.values()):
+            if all(not p['alive'] or (self.safe(p) and p['grounded']) for p in self.players.values()):
                 self.finish_round(now)
         else:
             self.wave+=1;self.warn(now)
     def snapshot(self,now):
         return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,wave=getattr(self,'wave',1),board=self.board,
-                    holes=sorted(self.holes),checkpoint=None,resolving=self.resolving,last_drop=self.last_drop,drop_age=max(0,now-self.drop_at) if self.last_drop else 1.,target=self.target,duration=self.duration,time=max(0,self.deadline-now),
+                    holes=sorted(self.holes),remaining_colors=self.remaining_colors(),checkpoint=None,resolving=self.resolving,last_drop=self.last_drop,drop_age=max(0,now-self.drop_at) if self.last_drop else 1.,target=self.target,duration=self.duration,time=max(0,self.deadline-now),
                     elapsed=max(0,self.duration-max(0,self.deadline-now)) if self.phase=='choose' else 0,
                     winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','jump','height','vz','grounded')}|{'tagged':p.get('tagged',False)} for p in self.players.values()])
 async def send(ws,data):
