@@ -38,3 +38,7 @@ jobs:
         run: node test_color_panic.mjs
       - name: Color Panic server and two-client multiplayer regressions
         run: python -m unittest -v test_color_panic_online
+      - name: Floor Collapse engine and catalogue regressions
+        run: node test_floor_collapse.mjs
+      - name: Floor Collapse server and two-client multiplayer regressions
+        run: python -m unittest -v test_floor_collapse_online
