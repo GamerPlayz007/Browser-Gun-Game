@@ -88,7 +88,7 @@ async def socket(request):
     origin=request.headers.get('Origin')
     if origin and origin not in ('https://'+request.host,'http://'+request.host):raise web.HTTPForbidden()
     ws=web.WebSocketResponse(heartbeat=15,max_msg_size=2048);await ws.prepare(request)
-    rooms=request.app['color_panic_rooms'];room=p=None;last=0.;last_join=0.
+    rooms=request.app['color_panic_rooms'];room=p=None;last=0.;last_tile=0.;last_start=0.;last_join=0.
     async def err(message):await send(ws,dict(type='error',message=message))
     try:
         async for m in ws:
@@ -122,12 +122,12 @@ async def socket(request):
                 elif d.get('stop') is True:p['dest']=None
                 continue
             if kind=='tile':
-                if room.phase!='choose' or not p['alive'] or now-last<.035:continue
-                last=now;x,y=d.get('x'),d.get('y')
+                if room.phase!='choose' or not p['alive'] or now-last_tile<.035:continue
+                last_tile=now;x,y=d.get('x'),d.get('y')
                 if type(x) is int and type(y) is int and 0<=x<8 and 0<=y<8:p.update(dest=(x+.5,y+.5),dx=0.,dy=0.)
             elif kind=='start':
-                if now-last<.035:continue
-                last=now
+                if now-last_start<.2:continue
+                last_start=now
                 if not room.start(p,d.get('mode'),now):await err('Only the host can start with at least two players.')
                 else:await publish(room)
     finally:
