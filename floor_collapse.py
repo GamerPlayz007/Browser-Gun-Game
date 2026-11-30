@@ -4,6 +4,9 @@ from aiohttp import web, WSMsgType
 
 MAX_ROOMS=100
 N=12
+LEVELS=3
+AREA=N*N
+LEVEL_GAP=2.6
 CAPACITY=8
 LIMIT=60.0
 JUMP_SPEED=5.6
@@ -16,7 +19,7 @@ SPEED=5.8
 MODES={'relaxed':1.45,'normal':1.0,'hard':.65}
 STARTS=[(5.5,5.5),(1.5,1.5),(10.5,1.5),(1.5,10.5),(10.5,10.5),(5.5,1.5),(1.5,5.5),(9.5,9.5)]
 def board():
-    b=[i%6 for i in range(N*N)]
+    b=[i%6 for i in range(AREA*LEVELS)]
     random.shuffle(b)
     return b
 def num(v,lo,hi):
@@ -33,7 +36,7 @@ class Room:
         if self.phase not in ('lobby','done') or len(self.players)>=CAPACITY:return None
         i=next(i for i in range(CAPACITY) if i not in self.players)
         x,y=STARTS[i]
-        p=dict(id=i,name=name(nick),ws=ws,x=x,y=y,alive=True,score=0,eliminated=0,jump=0.,height=0.,vz=0.,coyote=COYOTE,grounded=True,jump_held=False,jump_pending=False,dx=0.,dy=0.,dest=None,last_input=0.)
+        p=dict(id=i,name=name(nick),ws=ws,x=x,y=y,alive=True,score=0,eliminated=0,level=LEVELS-1,jump=0.,height=0.,vz=0.,coyote=COYOTE,grounded=True,jump_held=False,jump_pending=False,dx=0.,dy=0.,dest=None,last_input=0.)
         self.players[i]=p
         if self.host is None:self.host=i
         return p
@@ -55,7 +58,7 @@ class Room:
         self.last_drop=[];self.drop_at=0.;self.resolving=False;self.elapsed=0.
         self.duration=LIMIT;self.deadline=now+LIMIT;self.phase='choose'
         for p in self.players.values():
-            p.update(dx=0.,dy=0.,dest=None,last_input=0.,jump=0.,height=0.,vz=0.,coyote=COYOTE,grounded=True,jump_held=False,jump_pending=False)
+            p.update(dx=0.,dy=0.,dest=None,last_input=0.,level=LEVELS-1,jump=0.,height=0.,vz=0.,coyote=COYOTE,grounded=True,jump_held=False,jump_pending=False)
             self.arm(p)
     def arm(self,p):
         if not p['alive'] or not p['grounded']:return
@@ -63,13 +66,13 @@ class Room:
         if i not in self.holes and i not in self.fuses:
             self.fuses[i]=MODES[self.mode]
     def cell(self,p):
-        return min(N-1,max(0,int(p['y'])))*N+min(N-1,max(0,int(p['x'])))
+        return p.get('level',LEVELS-1)*AREA+min(N-1,max(0,int(p['y'])))*N+min(N-1,max(0,int(p['x'])))
     def safe(self,p):
         # Test the player's footprint against nearby solid tiles, not only its center.
         x,y=p['x'],p['y']
         for ty in range(max(0,math.floor(y-FOOT_RADIUS)),min(N-1,math.floor(y+FOOT_RADIUS))+1):
             for tx in range(max(0,math.floor(x-FOOT_RADIUS)),min(N-1,math.floor(x+FOOT_RADIUS))+1):
-                if ty*N+tx in self.holes:continue
+                if p.get('level',LEVELS-1)*AREA+ty*N+tx in self.holes:continue
                 dx=x-max(tx,min(tx+1,x));dy=y-max(ty,min(ty+1,y))
                 if dx*dx+dy*dy<=FOOT_RADIUS**2+1e-9:return True
         return False
@@ -103,9 +106,13 @@ class Room:
                 previous=p['height'];p['vz']-=GRAVITY*sub;p['height']+=p['vz']*sub
                 if support and p['vz']<=0 and previous>=RECOVER_DEPTH and p['height']<=0:
                     p.update(height=0.,vz=0.,grounded=True,coyote=COYOTE)
+            # Descend through missing upper tiles; only the bottom has a lethal void.
+            while p['level']>0 and p['height']<=-LEVEL_GAP:
+                p['level']-=1;p['height']+=LEVEL_GAP;p['coyote']=0.;p['grounded']=False
+                if self.safe(p):p.update(height=0.,vz=0.,grounded=True,coyote=COYOTE)
             self.arm(p)
             p['jump']=max(0.,p['height'])
-            if p['height']<=VOID_DEPTH:self.eliminate(p)
+            if p['level']==0 and p['height']<=VOID_DEPTH:self.eliminate(p)
     def step(self,now,dt):
         if self.phase!='choose':return
         dt=min(.1,max(0.,dt));self.elapsed+=dt
@@ -124,11 +131,11 @@ class Room:
             self.phase='done';self.winners=survivors;self.deadline=0.
     def snapshot(self,now):
         return dict(type='state',code=self.code,host=self.host,phase=self.phase,round=self.round,wave=1,board=self.board,
-                    holes=sorted(self.holes),fuses={str(i):round(t,3) for i,t in self.fuses.items()},
+                    levels=LEVELS,level_gap=LEVEL_GAP,holes=sorted(self.holes),fuses={str(i):round(t,3) for i,t in self.fuses.items()},
                     fallen={str(i):round(self.elapsed-t,3) for i,t in self.fallen.items() if self.elapsed-t<.55},
                     fuse_duration=MODES[self.mode],target=0,duration=LIMIT,time=max(0,LIMIT-self.elapsed),
                     elapsed=self.elapsed,drop_age=max(0,now-self.drop_at) if self.last_drop else 1.,last_drop=self.last_drop,
-                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','jump','height','vz','grounded')} for p in self.players.values()])
+                    winners=self.winners,players=[{k:p[k] for k in ('id','name','x','y','alive','score','eliminated','level','jump','height','vz','grounded')} for p in self.players.values()])
 async def send(ws,data):
     if ws is not None and not ws.closed:
         try:await asyncio.wait_for(ws.send_json(data),.3)
