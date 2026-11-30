@@ -15,9 +15,15 @@ def name(v):
     return re.sub(r'[^A-Za-z0-9 _-]','',v if isinstance(v,str) else '')[:16].strip() or 'Racer'
 def kart(i,nick):
     return dict(id=i,name=name(nick),distance=-12.*(i//2),lane=(-.38 if i%2==0 else .38),speed=0.,energy=30.,drifting=False,boosting=False,offroad=False,finish=None,pad=-1,steer=0.,throttle=0.,brake=0.,drift=False,boost=False,last_input=0.)
-def bend(distance):
+def center(distance):
     t=distance/LENGTH*math.tau
-    return .30+.28*math.sin(3*t+.4)+.18*math.cos(5*t-.6)
+    return (300*math.cos(t)+65*math.cos(2*t+.5),205*math.sin(t)+53*math.sin(3*t+.25))
+def bend(distance):
+    a=center(distance-3);b=center(distance);c=center(distance+3)
+    dx=c[0]-a[0];dy=c[1]-a[1]
+    ax=c[0]-2*b[0]+a[0];ay=c[1]-2*b[1]+a[1]
+    curvature=4*(dx*ay-dy*ax)/max(1e-8,(dx*dx+dy*dy)**1.5)
+    return num(curvature*145,-1.4,1.4)
 def move(p,dt,elapsed):
     if p['finish'] is not None:return
     steer,throttle,brake=p['steer'],p['throttle'],p['brake']
@@ -26,12 +32,12 @@ def move(p,dt,elapsed):
     p['boosting']=p['boost'] and p['energy']>0 and throttle>.1 and not p['offroad']
     if p['boosting']:p['energy']=max(0.,p['energy']-34*dt)
     elif p['drifting'] and not p['offroad']:p['energy']=min(100.,p['energy']+25*dt)
-    cap=83 if p['offroad'] else 235 if p['boosting'] else 175
+    cap=58 if p['offroad'] else 235 if p['boosting'] else 175
     accel=105*throttle-170*brake-(26 if throttle<.1 else 5)-(15 if p['drifting'] else 0)+(135 if p['boosting'] else 0)
     p['speed']=num(p['speed']+accel*dt,0,250)
-    if p['speed']>cap:p['speed']=max(cap,p['speed']-125*dt)
+    if p['speed']>cap:p['speed']=max(cap,p['speed']-155*dt)
     ratio=p['speed']/175
-    p['lane']=num(p['lane']+(steer*(1.9 if p['drifting'] else 1.45)*min(1.,ratio)-bend(p['distance'])*ratio*ratio*.48)*dt,-1.38,1.38)
+    p['lane']=num(p['lane']+(steer*(1.9 if p['drifting'] else 1.45)*min(1.,ratio)-bend(p['distance'])*ratio*ratio*.95)*dt,-1.38,1.38)
     prev=p['distance'];p['distance']+=p['speed']*dt
     for j,f in enumerate(PADS):
         k=math.floor((prev-f*LENGTH)/LENGTH)+1;gate=(k+f)*LENGTH
