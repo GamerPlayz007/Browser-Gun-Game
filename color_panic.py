@@ -58,7 +58,7 @@ class Room:
                 if p['dest'] is not None:dx,dy=p['dest'][0]-p['x'],p['dest'][1]-p['y']
                 length=math.hypot(dx,dy)
                 if length>.015:
-                    distance=min(length,5.8*min(.1,max(0,dt)))
+                    distance=min(length,5.8*min(.1,max(0,dt),max(0,self.deadline-(now-dt))))
                     p['x']=num(p['x']+dx/length*distance,.15,7.85)
                     p['y']=num(p['y']+dy/length*distance,.15,7.85)
             if now>=self.deadline:
@@ -126,6 +126,8 @@ async def socket(request):
                 last=now;x,y=d.get('x'),d.get('y')
                 if type(x) is int and type(y) is int and 0<=x<8 and 0<=y<8:p.update(dest=(x+.5,y+.5),dx=0.,dy=0.)
             elif kind=='start':
+                if now-last<.035:continue
+                last=now
                 if not room.start(p,d.get('mode'),now):await err('Only the host can start with at least two players.')
                 else:await publish(room)
     finally:
@@ -134,7 +136,7 @@ async def socket(request):
             if not room.players:rooms.pop(room.code,None)
     return ws
 async def ticker(app):
-    rooms={};app['color_panic_rooms']=rooms
+    rooms=app['color_panic_rooms']
     async def loop():
         prev=time.monotonic();count=0
         while True:
