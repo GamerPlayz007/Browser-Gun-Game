@@ -34,7 +34,7 @@ if(me.alive)s.score=Math.floor(s.elapsed*10);const count=s.players.filter(p=>p.a
 function worldAltitude(p){return (p.level??LEVELS-1)*LEVEL_GAP+(p.height??0)}
 function projectStack(x,y,z,w,h){const v=y/N,span=w*(.59+.23*v);return {x:w*.54+(x/N-.5)*span,y:h*(.69+.19*v-.255*z/LEVEL_GAP)}}
 function inverseStack(px,py,level,w,h){const v=(py/h-.69+.255*level)/.19,span=w*(.59+.23*v);return {x:(.5+(px-w*.54)/span)*N,y:v*N}}
-function cameraAltitude(p){const level=p.level??LEVELS-1,base=level*LEVEL_GAP,z=p.renderZ??worldAltitude(p);return level===0?0:Math.max(base-LEVEL_GAP,Math.min(base,z))}
+function cameraAltitude(p){const level=p.level??LEVELS-1,base=level*LEVEL_GAP,z=p.renderZ??worldAltitude(p);if(p.renderZ!==undefined&&z>base&&p.height<=0&&p.vz<=0)return z;return level===0?0:Math.max(base-LEVEL_GAP,Math.min(base,z))}
 function projectSingle(x,y,z,camera,w,h){const v=y/N,span=w*(.54+.31*v);return {x:w*.5+(x/N-.5)*span,y:h*(.23+.64*v-.13*(z-camera))}}
 function inverseSingle(px,py,level,camera,w,h){const v=(py/h-.23+.13*(level*LEVEL_GAP-camera))/.64,span=w*(.54+.31*v);return {x:(.5+(px-w*.5)/span)*N,y:v*N}}
 return {N,LEVELS,AREA,LEVEL_GAP,COLORS,MODES,index,makeBoard,safeTile,arm,create,begin,step,worldAltitude,projectStack,inverseStack,cameraAltitude,projectSingle,inverseSingle};
