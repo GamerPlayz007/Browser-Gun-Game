@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('./static/color-panic.html',import.meta.url),'utf8');
+const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+assert.equal(scripts.length,2);
+for (const source of scripts) new vm.Script(source);
+const sandbox=vm.createContext({});
+vm.runInContext(scripts[0]+'\nglobalThis.engine=PANIC;',sandbox);
+const e=sandbox.engine;
+let seed=12345;
+const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let i=0;i<100;i++){
+ const board=e.makeBoard(rng);
+ assert.equal(board.length,64);
+ for(let c=0;c<6;c++) assert.ok(board.filter(v=>v===c).length>=10);
+}
+const s=e.create('normal',rng);e.begin(s);
+assert.equal(s.round,1);assert.equal(s.players.length,8);
+const p=s.players[0],old=p.x;
+e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
+let correct=e.nearest(s,p,true);p.x=correct.x;p.y=correct.y;
+s.time=.01;e.step(s,.02);assert.equal(s.phase,'drop');assert.equal(p.alive,true);assert.equal(s.score,125);
+for(const bot of s.players.slice(1))bot.alive=true;
+s.time=.01;e.step(s,.02);assert.equal(s.round,2);assert.ok(s.duration<5.3);
+const wrong=e.nearest(s,p,false);p.x=wrong.x;p.y=wrong.y;s.time=.01;e.step(s,.02);
+assert.equal(p.alive,false);assert.equal(p.eliminated,2);assert.equal(s.score,125);
+const w=e.create('hard',rng);e.begin(w);
+const safe=e.nearest(w,w.players[0],true);
+Object.assign(w.players[0],safe);
+for(const b of w.players.slice(1))b.alive=false;
+w.time=.01;e.step(w,.02);w.time=.01;e.step(w,.02);
+assert.equal(w.phase,'done');assert.equal(w.result,'winner');
+const catalogue=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
+assert.ok(catalogue.includes('href:"/static/color-panic.html"'));
+assert.ok(catalogue.includes("m.id==='color'?location.assign(m.href)"));
+console.log('Color Panic: syntax, 100 balanced boards, movement, countdown, scoring, elimination, next round, winner, and launch contract passed.');
