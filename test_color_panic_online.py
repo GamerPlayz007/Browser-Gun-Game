@@ -21,14 +21,20 @@ class EngineTests(unittest.TestCase):
         a.update(x=.5,y=.5);b.update(x=1.5,y=.5)
         r.step(r.deadline,.05)
         self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2)
-        self.assertTrue(a['alive']);self.assertFalse(b['alive'])
+        self.assertTrue(a['alive']);self.assertTrue(b['alive'])
         self.assertEqual(r.holes,{1});self.assertEqual(a['score'],0)
-        self.assertNotEqual(r.target,1);self.assertLess(r.duration,3)
+        self.assertNotEqual(r.target,1)
         a.update(dest=(2.5,.5),jump_pending=True)
         now=r.deadline-r.duration
-        for _ in range(34):
+        for _ in range(16):
+            now+=.02;r.step(now,.02)
+        self.assertTrue(a['alive']);self.assertGreater(a['height'],0)
+        self.assertTrue(b['alive'])
+        for _ in range(25):
             now+=.02;r.step(now,.02)
         self.assertTrue(a['alive']);self.assertGreater(a['x'],2)
+        self.assertEqual(a['height'],0);self.assertFalse(b['alive'])
+        self.assertLessEqual(b['height'],cp.VOID_DEPTH)
         for target in (2,3,4):
             r.target=target
             r.step(r.deadline,.05)
@@ -37,12 +43,28 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(r.start(a,'hard',20))
         self.assertTrue(b['alive']);self.assertEqual(a['score'],0)
         self.assertEqual(r.duration,2.4)
-    def test_walk_into_gap_eliminates(self):
+    def test_void_depth_and_edge_recovery(self):
         r=cp.Room('GAP');a=r.add(None,'Alpha');r.add(None,'Beta')
         r.start(a,'normal',10);r.holes={1}
-        a.update(x=.5,y=.5,dest=(2.5,.5))
-        for i in range(20):r.step(10+(i+1)*.02,.02)
-        self.assertFalse(a['alive'])
+        a.update(x=1.12,y=.5);self.assertTrue(r.safe(a))
+        r.step(10.1,.1);self.assertEqual(a['height'],0)
+        a.update(x=1.35,y=.5)
+        r.step(10.14,.04);self.assertLess(a['height'],0)
+        a.update(jump_pending=True,dx=-1,last_input=10.14)
+        r.step(10.16,.02);self.assertGreater(a['vz'],0);self.assertTrue(a['alive'])
+        a.update(x=1.5,y=.5,height=0.,vz=0.,dx=0.,grounded=False,coyote=0.)
+        r.step(10.26,.1);self.assertTrue(a['alive']);self.assertLess(a['height'],0)
+        for i in range(25):r.step(10.26+(i+1)*.02,.02)
+        self.assertFalse(a['alive']);self.assertLessEqual(a['height'],cp.VOID_DEPTH)
+    def test_final_collapse_resolves_before_awarding_winner(self):
+        r=cp.Room('LAST');a=r.add(None,'Alpha');b=r.add(None,'Beta')
+        r.start(a,'normal',10);r.board=[0]*64;r.board[1]=1;r.target=1;r.wave=4
+        a.update(x=1.5,y=.5);b['alive']=False
+        now=r.deadline;r.step(now,.05)
+        self.assertTrue(r.resolving);self.assertTrue(a['alive'])
+        for i in range(25):r.step(now+(i+1)*.02,.02)
+        self.assertEqual(r.phase,'done');self.assertFalse(a['alive'])
+        self.assertEqual(r.winners,[]);self.assertEqual(a['score'],0)
     def test_movement_and_limits(self):
         r=cp.Room('MOVE');a=r.add(None,'Alpha');r.add(None,'Beta')
         r.start(a,'normal',10)
