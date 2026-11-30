@@ -16,39 +16,37 @@ for(let i=0;i<100;i++){
  for(let c=0;c<6;c++) assert.ok(board.filter(v=>v===c).length>=10);
 }
 const s=e.create('normal',rng);e.begin(s);
-assert.equal(s.round,1);assert.equal(s.players.length,8);
-const p=s.players[0],old=p.x;
-e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
-s.board=Array(64).fill(0);s.board[1]=1;s.target=1;
+assert.equal(s.round,1);assert.equal(s.players.length,8);assert.equal(s.duration,3);
+const p=s.players[0],old=p.x;e.step(s,.1,{x:1,y:0});assert.ok(p.x>old);
+s.board=Array(64).fill(0);s.board[1]=1;s.board[60]=2;s.board[61]=3;s.board[62]=4;s.target=1;
 p.x=.5;p.y=.5;s.players[1].x=1.5;s.players[1].y=.5;s.players[1].path=[];
 s.time=.01;e.step(s,.02);
-assert.equal(s.phase,'survive');assert.equal(p.alive,true);
-assert.equal(s.players[1].alive,false);assert.deepEqual(Array.from(s.holes),[1]);
-assert.equal(s.score,0);
-s.checkpoint=2;s.destination={x:2.5,y:.5};
-e.step(s,.02,{x:0,y:0,jump:true});
+assert.equal(s.phase,'choose');assert.equal(s.wave,2);assert.equal(p.alive,true);
+assert.equal(s.players[1].alive,false);assert.deepEqual(Array.from(s.holes),[1]);assert.equal(s.score,0);
+assert.notEqual(s.target,1);assert.ok(s.duration<3);
+s.destination={x:2.5,y:.5};e.step(s,.02,{x:0,y:0,jump:true});
 for(let i=0;i<32;i++)e.step(s,.02,{x:0,y:0});
-assert.equal(p.alive,true);assert.equal(p.tagged,true);
-assert.ok(p.x>2);
-p.tagged=false;
-s.time=.01;e.step(s,.02);
-assert.equal(p.alive,true,'Missing the optional checkpoint must not eliminate a survivor');
-assert.notEqual(s.target,1,'Next warning must not repeat the collapsed colour');
-assert.equal(s.wave,2);assert.equal(s.phase,'choose');assert.deepEqual(Array.from(s.holes),[1]);
-const w=e.create('hard',rng);e.begin(w);
-w.phase='survive';w.holes=[1];w.checkpoint=2;
+assert.equal(p.alive,true);assert.ok(p.x>2);
+for(const b of s.players.slice(1))b.alive=false;
+for(const target of [2,3,4]){s.target=target;s.time=.01;e.step(s,.02)}
+assert.equal(s.phase,'done');assert.equal(s.result,'winner');assert.equal(s.score,125);
+assert.deepEqual(Array.from(s.holes),[1,60,61,62]);
+const w=e.create('hard',rng);e.begin(w);w.holes=[1];
 Object.assign(w.players[0],{x:.5,y:.5});w.destination={x:2.5,y:.5};
 for(let i=0;i<20;i++)e.step(w,.02,{x:0,y:0});
 assert.equal(w.players[0].alive,false,'Walking into a hole must eliminate');
-const z=e.create('normal',rng);e.begin(z);z.phase='survive';z.wave=2;z.checkpoint=0;z.holes=[1];z.time=.01;z.players[0].tagged=true;
-for(const b of z.players.slice(1))b.alive=false;
-e.step(z,.02);assert.equal(z.phase,'done');assert.equal(z.result,'winner');assert.equal(z.score,125);
-const repeat=e.create('relaxed',()=>0);e.begin(repeat);const prior=repeat.target;
-for(const p of repeat.players)p.alive=false;
-repeat.time=.01;e.step(repeat,.02);repeat.time=.01;e.step(repeat,.02);
-assert.notEqual(repeat.target,prior);
-assert.ok(repeat.board.some((c,i)=>c===repeat.target&&!repeat.holes.includes(i)));
+for(const mode of ['relaxed','normal','hard']){
+ const v=e.create(mode,rng);e.begin(v);
+ for(let i=0;i<3;i++){
+  const prior=v.target;const oldHoles=[...v.holes];
+  for(const p of v.players){p.jump=.58;p.path=[]}
+  v.time=.01;e.step(v,.02);
+  assert.equal(v.phase,'choose');assert.notEqual(v.target,prior);
+  assert.ok(oldHoles.every(h=>v.holes.includes(h)));
+  assert.ok(v.board.some((c,i)=>c===v.target&&!v.holes.includes(i)));
+ }
+}
 const catalogue=fs.readFileSync(new URL('./static/multiverse.html',import.meta.url),'utf8');
 assert.ok(catalogue.includes('href:"/static/color-panic.html"'));
 assert.ok(catalogue.includes("m.id==='color'?location.assign(m.href)"));
-console.log('Color Panic: syntax, 100 balanced boards, movement, reverse drops, jumping, checkpoints, persistent gaps, scoring, winner, and launch contract passed.');
+console.log('Color Panic: syntax, 100 balanced boards, movement, continuous drops, jumping, persistent gaps, scoring, winner, and launch contract passed.');
