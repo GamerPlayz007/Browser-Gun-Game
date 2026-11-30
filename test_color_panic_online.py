@@ -27,7 +27,10 @@ class EngineTests(unittest.TestCase):
         for _ in range(34):
             now+=.02;r.step(now,.02)
         self.assertTrue(a['alive']);self.assertTrue(a['tagged'])
+        a['tagged']=False
         r.step(r.deadline,.05)
+        self.assertTrue(a['alive'],'Optional checkpoint must not eliminate a survivor')
+        self.assertNotEqual(r.target,1)
         self.assertEqual(r.phase,'choose');self.assertEqual(r.wave,2)
         self.assertEqual(r.holes,{1})
         r.target=0
@@ -35,6 +38,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(r.phase,'survive');self.assertTrue(a['alive'])
         self.assertIn(1,r.holes);self.assertNotIn(2,r.holes)
         r.checkpoint=2
+        a['tagged']=False
         r.step(r.deadline,.05)
         self.assertEqual(r.phase,'done');self.assertEqual(r.winners,[a['id']])
         self.assertEqual(a['score'],125)
