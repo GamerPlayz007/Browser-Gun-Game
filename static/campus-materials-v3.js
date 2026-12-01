@@ -6,7 +6,7 @@
  */
 import * as T from './vendor/three.module.js';
 export const MATERIAL_PROFILES=Object.freeze(['Performance','Balanced','Detailed']);
-export const MATERIAL_FAMILIES=Object.freeze(['plaster','brick','concrete','roof','metal']);
+export const MATERIAL_FAMILIES=Object.freeze(['plaster','brick','concrete','roof','metal','pavers']);
 const SIZE=256;
 function clamp(v){return Math.max(0,Math.min(255,v))}
 function hash(x,y,seed){
@@ -47,6 +47,13 @@ function createSurfacePixels(family,size){
      const roughspeck=hash(x,y,223)-.5;
      rgb=[185+speck*17+roughspeck*9,198+speck*13+roughspeck*7,199+speck*12+roughspeck*7];
      h=128+speck*26+roughspeck*16;r=222+roughspeck*19;
+   }else if(family==='pavers'){
+     const bw=44,bh=26,row=Math.floor(y/bh),off=(row%2)*bw/2;
+     const inX=(x+off)%bw,inY=y%bh;
+     const joint=inX<2 || inY<2;
+     const tileTint=(hash(Math.floor((x+off)/bw),row,211)-.5)*20;
+     if(joint){rgb=[120,126,128];h=85;r=247}
+     else{rgb=[173+tileTint+grain*7,178+tileTint+grain*6,176+tileTint+grain*7];h=155+fine*13+grain*12;r=231+fine*11}
    }else if(family==='metal'){
      const scratches=hash(x>>2,y>>4,37)-.5;
      const line=(x%29===0?13:0);
@@ -101,8 +108,16 @@ const familyTargets=Object.freeze({
  brick:['brick','brickDeep','brickStrap'],
  concrete:['roofShade','shadowWell'],
  roof:['roof','roofBand'],
- metal:['trim','bronze']
+ metal:['trim','bronze'],
+ pavers:['paving','parking','street']
 });
+// Same quality controller works for both architectural meshes and ground materials.
+export function attachCampusSiteMaterials(site,opts={}){
+  return attachCampusMaterials({
+    paving:site.concrete,parking:site.parking,street:site.street,
+    stucco:site.path,roof:site.roof
+  },opts);
+}
 export function attachCampusMaterials(style,opts={}){
  const textures={};const baseline=new Map();const unique=new Set();
  for(const key of Object.keys(style)){
@@ -121,6 +136,8 @@ export function attachCampusMaterials(style,opts={}){
    profile=next;
    const textured=next!=='Performance',normal=next==='Detailed';
    for(const [family,keys] of Object.entries(familyTargets)){
+     // Don't allocate texture families not used by the supplied material set.
+     if(!keys.some(key=>style[key]))continue;
      if(textured && !textures[family])textures[family]=textureSet(family,opts.size??SIZE);
      const tx=textures[family]||null;
      for(const key of keys){
