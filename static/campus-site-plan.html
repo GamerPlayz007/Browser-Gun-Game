@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Commons | Phase 02 — Building Architecture</title>
+<title>Campus Commons | Phase 02B — Facade & Roofline Refinement</title>
 <style>
 :root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
 *{box-sizing:border-box}
@@ -35,9 +35,9 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <body>
 <canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
 <div id="progress">Preparing 3D campus blockout…</div>
-<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / BUILDING DETAIL / 02</div>
-<h1>The Campus — Architecture Pass</h1>
-<p>Four modular school buildings now have layered facades, windows, rooflines and architectural trim. The site still follows a schematic, non-combat layout with fictional window patterns.</p>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / ARCHITECTURAL DETAIL / 2B</div>
+<h1>The Campus — Facade Depth & Rooflines</h1>
+<p>The second architecture pass adds window reveals, deep sunshades, projecting cornices and articulated rooflines. All four school masses remain schematic and non-combat.</p>
 <div id="detail">Overview · all major zones</div></div>
 <div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
 <button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
@@ -55,7 +55,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="top">Site Plan</button>
 <button data-view="walk">Walk</button>
 <button data-view="field">Sports View</button>
-<button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button id="arch" class="active">Architecture: Detailed</button>
+<button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button data-view="roofline">Roofline</button><button id="arch" class="active">Architecture: Detailed</button>
 <button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
 <a class="link" href="/">Game Hub</a>
@@ -242,7 +242,7 @@ $('arch').addEventListener('click',()=>{
  $('arch').textContent='Architecture: '+(detailedArchitecture?'Detailed':'Blockout');
  $('arch').classList.toggle('active',detailedArchitecture);
  $('detail').textContent=detailedArchitecture
-   ? 'Phase 2 · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
+   ? 'Phase 2B · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
    : 'Phase 1 view · massing only (details hidden)';
 });
 // Parking lines intentionally schematic and not an inventory of real vehicle spaces.
@@ -277,6 +277,7 @@ const targets={
  field:{mode:'orbit',x:53,z:41,y:4,yaw:.65,pitch:.72,dist:76},
  buildings:{mode:'orbit',x:72,z:65,y:5,yaw:-.7,pitch:.6,dist:89},
  facade:{mode:'orbit',x:73,z:68,y:5.5,yaw:-.58,pitch:.38,dist:35},
+ roofline:{mode:'orbit',x:76,z:72,y:6.5,yaw:-.72,pitch:.67,dist:34},
  walk:{mode:'walk',x:44,z:94,yaw:0,pitch:-.09}
 };
 function setView(key){
@@ -363,6 +364,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 2 built · '+architecture.metrics.windows+' fictional windows · '+architecture.metrics.instancedBatches+' optimized detail batches';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 2B built · '+architecture.metrics.windows+' fictional windows · '+architecture.metrics.instancedBatches+' instanced detail batches';requestAnimationFrame(animate);
 </script>
 </body></html>
