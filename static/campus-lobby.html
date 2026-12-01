@@ -141,8 +141,8 @@ for(const p of [[-20,17],[20,17],[-20,-19],[20,-19]])plant(p[0],p[1],.8);
 // Artificial glints and small wall lights.
 for(const x of [-13,-6,6,13]){box(x,8.9,-23.3,.5,.12,.5,metal);const l=new T.PointLight(0xffedd1,.32,7);l.position.set(x,8.65,-22);scene.add(l)}
 // Ground-level navigation stays deliberately simplified; this is a non-combat social scene.
-const state={mode:'orbit',yaw:.64,pitch:.24,dist:40,target:new T.Vector3(0,5,0),x:0,z:18,walkYaw:0,walkPitch:0};
-const views={atrium:{mode:'orbit',yaw:.64,pitch:.24,dist:40,target:[0,5.1,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'orbit',yaw:0,pitch:1.37,dist:21,target:[0,5.3,0]}};
+const state={mode:'orbit',yaw:.58,pitch:.29,dist:17,target:new T.Vector3(0,3.7,0),x:0,z:18,walkYaw:0,walkPitch:0};
+const views={atrium:{mode:'orbit',yaw:.58,pitch:.29,dist:17,target:[0,3.7,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'walk',x:0,z:0,yaw:0,pitch:1.28}};
 const keys=new Set();let down=false,dragX=0,dragY=0;
 function selectView(name){const v=views[name];if(!v)return;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 state.mode=v.mode;if(v.mode==='orbit'){state.yaw=v.yaw;state.pitch=v.pitch;state.dist=v.dist;state.target.set(...v.target)}else{state.x=v.x;state.z=v.z;state.walkYaw=v.yaw;state.walkPitch=v.pitch}document.getElementById('walk').classList.toggle('active',state.mode==='walk');document.getElementById('reticle').style.display=state.mode==='walk'?'block':'none';info.textContent=(state.mode==='walk'?'Walk mode • use WASD':'Orbit mode • drag to look')+' • peaceful social environment'}
