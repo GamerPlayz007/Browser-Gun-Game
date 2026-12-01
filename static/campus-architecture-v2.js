@@ -8,6 +8,7 @@
  */
 import * as T from './vendor/three.module.js';
 import {planCampusArchitecture,validateCampusArchitecture} from './campus-architecture-plan.js';
+import {attachCampusMaterials} from './campus-materials-v3.js';
 const mat=(c,metalness=0,roughness=.84)=>new T.MeshStandardMaterial({color:c,metalness,roughness,side:T.DoubleSide});
 const STYLE={
   stucco:mat('#e8e0d3'),cream:mat('#efe9dd'),ivory:mat('#f8f5eb'),
@@ -49,6 +50,7 @@ export function buildCampusArchitecture(scene,site,opts={}){
   const plan=planCampusArchitecture(site,{scale,maxWindows:260});
   const check=validateCampusArchitecture(plan);
   if(!check.valid)throw new Error('Phase 2 geometry invalid: '+check.errors.join('; '));
+  const materials=attachCampusMaterials(STYLE,{initial:opts.materialProfile??'Balanced',size:opts.textureSize??256});
   const root=makeGroup();root.name='CAMPUS_ARCHITECTURE_PHASE_2';
   const shell=new T.Group(),detail=new T.Group();shell.name='Building shell';detail.name='Instanced facades and roofs';
   root.add(shell,detail);scene.add(root);
@@ -235,13 +237,16 @@ export function buildCampusArchitecture(scene,site,opts={}){
   return {
     root,shell,detail,metrics,plan,
     setDetailed(value){detail.visible=!!value;return detail.visible},
+    setMaterialProfile(profile){return materials.setProfile(profile)},
+    getMaterialProfile(){return materials.getProfile()},
+    getMaterialInfo(){return {profile:materials.getProfile(),textures:materials.getTextureCount()}},
     dispose(){
       root.traverse(o=>{
         if(!o.isMesh&&!o.isInstancedMesh)return;
         // The shared architecture materials are retained; dispose per-object geometries.
         if(o.geometry!==geometry)o.geometry?.dispose();
       });
-      geometry.dispose();scene.remove(root)
+      geometry.dispose();materials.dispose();scene.remove(root)
     }
   };
 }
