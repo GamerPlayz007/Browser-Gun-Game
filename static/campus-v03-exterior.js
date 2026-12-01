@@ -44,7 +44,10 @@ plane(0,-.055,14,162,133,W.pave,3.2);
 plane(0,-.020,37,142,79,W.pave,3.2);
 plane(-4,.012,1,85,10,W.asphalt,7);
 // Three-level teaching wing; broad cream facade, white roofline, red masonry central bay.
-box(-3,7.85,-31.76,77,15.7,.55,W.cream,4,1.7);
+// Preserve the facade's upper cream mass, but leave an open center passage at ground level.
+box(-3,10.65,-31.76,77,10.1,.55,W.cream,4,1.7);
+box(-23.75,2.8,-31.76,35.5,5.6,.55,W.cream,2,1);
+box(22.75,2.8,-31.76,25.5,5.6,.55,W.cream,2,1);
 box(-3,15.78,-31.76,78,.35,.7,W.concrete);
 box(-3,15.45,-31.64,77,.30,.9,W.white);
 // Stair tower: separate vertical white reveal and narrow glazed slot.
