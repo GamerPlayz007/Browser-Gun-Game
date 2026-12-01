@@ -29,7 +29,8 @@ for(const family of pure.MATERIAL_FAMILIES){
  }
 }
 const brick=pure.createSurfacePixels('brick',64);
-assert.notDeepEqual([...brick.albedo.slice(0,12)],[...brick.albedo.slice(64*4,64*4+12)],'brick should have visible brick/mortar variation');
+const seam=4*(1*64+1),brickFace=4*(4*64+4);
+assert.notDeepEqual([...brick.albedo.slice(seam,seam+3)],[...brick.albedo.slice(brickFace,brickFace+3)],'brick should have visible brick/mortar variation');
 assert.match(mat,/new T\.CanvasTexture/);
 assert.match(mat,/T\.LinearMipmapLinearFilter/);
 assert.match(mat,/normalMap:makeTexture/);
