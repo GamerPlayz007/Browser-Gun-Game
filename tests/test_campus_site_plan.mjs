@@ -20,11 +20,14 @@ for(const [id,zone] of Object.entries(SITE_PLAN_V1.areas)){
  assert.ok(zone.focus.every(n=>Number.isFinite(n)&&n>=0&&n<=100),id+" invalid camera focus");
  assert.ok(page.includes('data-zone="'+id+'"'),"UI missing focus action for "+id);
 }
-for(const key of ["pool","court","bus","kids","coveredPlay","southSchool","eastSchool","connectingSchool","mainSchool"]){
+for(const key of ["pool","court","bus","southSchool","eastSchool","connectingSchool","mainSchool"]){
  assert.ok(page.includes("SITE_PLAN_V1."+key),key+" not integrated into renderer");
 }
 assert.match(sportsPlan,/site\.poolWater/);
 assert.match(page,/buildCampusSports\(scene,SITE_PLAN_V1/);
+const rec=readFileSync(resolve(root,"static/campus-recreation-v5.js"),"utf8");
+assert.match(page,/buildCampusRecreation\(scene,SITE_PLAN_V1/);
+assert.match(rec,/buildCampusRecreation/);
 for(const view of ["overview","top","walk","field","buildings"])
  assert.ok(page.includes('data-view="'+view+'"'),view+" preset missing");
 assert.match(page,/Grid: Off/);
