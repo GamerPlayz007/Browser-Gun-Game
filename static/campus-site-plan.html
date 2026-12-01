@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Commons | Phase 03 — Materials & Textures</title>
+<title>Campus Commons | Phase 04 — Sports Complex</title>
 <style>
 :root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
 *{box-sizing:border-box}
@@ -35,9 +35,9 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <body>
 <canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
 <div id="progress">Preparing 3D campus blockout…</div>
-<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / MATERIALS & TEXTURES / 03</div>
-<h1>The Campus — Material Study</h1>
-<p>Procedural plaster, brick, concrete, roof and metal surfaces now bring texture and depth to the school-inspired architecture. Cycle material quality for low-end laptops.</p>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / SPORTS COMPLEX / 04</div>
+<h1>The Campus — Sports Complex</h1>
+<p>A full sports-zone detail pass: football field, running track, arched covered court and swimming pool. Still a fictional, non-combat campus concept.</p>
 <div id="detail">Overview · all major zones</div></div>
 <div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
 <button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
@@ -54,7 +54,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="overview" class="active">3D Overview</button>
 <button data-view="top">Site Plan</button>
 <button data-view="walk">Walk</button>
-<button data-view="field">Sports View</button>
+<button data-view="field">Field & Track</button><button data-view="court">Covered Court</button><button data-view="pool">Pool View</button>
 <button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button data-view="roofline">Roofline</button><button id="arch" class="active">Architecture: Detailed</button><button id="materials" class="active">Materials: Balanced</button>
 <button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
@@ -65,6 +65,7 @@ import * as T from './vendor/three.module.js';
 import {SITE_PLAN_V1,validateCampusPlan} from './campus-site-data.js';
 import {buildCampusArchitecture} from './campus-architecture-v2.js';
 import {attachCampusSiteMaterials} from './campus-materials-v3.js';
+import {buildCampusSports} from './campus-sports-v4.js';
 const planValidation=validateCampusPlan();
 if(!planValidation.valid)throw new Error('Invalid site-plan geometry: '+planValidation.errors.join('; '));
 const $ = id => document.getElementById(id);
@@ -174,45 +175,13 @@ footprint(leftBus,.10,M.bus,.05);
  scene.add(body,roofs);
 }
 for(let i=0;i<16;i++){const zz=38+i*2.75;strip(10,zz,23,zz+1,.13,M.white,.19)}
-const trackContract=SITE_PLAN_V1.fieldTrack;
-// Main oval running track. Its geometry is a conceptual stadium footprint.
-function stadium(cx,cz,r,long,n=18){
- const half=(long-2*r)/2,pts=[];
- // Upper semicircle left -> right
- for(let i=0;i<=n;i++){const a=Math.PI+i*Math.PI/n;pts.push([cx+r*Math.cos(a),cz-half+r*Math.sin(a)])}
- // Lower semicircle right -> left
- for(let i=0;i<=n;i++){const a=i*Math.PI/n;pts.push([cx+r*Math.cos(a),cz+half+r*Math.sin(a)])}
- return pts;
-}
-footprint(stadium(...trackContract.center,trackContract.outerRadius,trackContract.totalLength),.16,M.track,.07);
-for(const rr of [14.9,13.6,12.3,11.0]){
- const loop=outline(stadium(52.2,40.4,rr,47.4-2*(15.4-rr)),.29,M.trackLine);
- loop.material.opacity=.56;
-}
-footprint(stadium(...trackContract.center,trackContract.fieldRadius,trackContract.fieldLength),.09,M.pitch,.24);
-// Field lines: no tactical/operational detail, only sports markings.
-outline([[43.5,23],[60.9,23],[60.9,57.4],[43.5,57.4]],.39,M.white);
-strip(43.5,40.2,60.9,40.2,.085,M.white,.40);
-const circle=[];
-for(let i=0;i<=40;i++){let a=i*Math.PI*2/40;circle.push([52.2+4.1*Math.cos(a),40.2+4.1*Math.sin(a)])}
-outline(circle,.41,M.white,false);
-outline([[48.2,23],[56.2,23],[56.2,29],[48.2,29]],.41,M.white);
-outline([[48.2,57.4],[56.2,57.4],[56.2,51.5],[48.2,51.5]],.41,M.white);
+// PHASE 4 SPORTS COMPLEX: one geometry source, one scene integration.
+const poolPoly=SITE_PLAN_V1.pool;
+const courtPoly=SITE_PLAN_V1.court;
+const sports=buildCampusSports(scene,SITE_PLAN_V1,{scale:1.38,initial:'Balanced'});
 textLabel('FOOTBALL FIELD',52.2,41,1.0,22);
 textLabel('TRACK',52.2,19,1.0,11);
-// Pool and covered sports court toward upper-left area.
-const poolPoly=SITE_PLAN_V1.pool;
-footprint(poolPoly,1.35,M.poolEdge,.02);
-footprint(SITE_PLAN_V1.poolWater,.12,M.pool,1.38);
-for(let i=0;i<4;i++)strip(27,13.4+i*2,36,14.2+i*2,.065,M.white,1.54);
 textLabel('POOL ZONE',30,17,3.7,17);
-const courtPoly=SITE_PLAN_V1.court;
-footprint(courtPoly,.18,M.court,.06);
-for(let i=0;i<6;i++)strip(23+i*2.3,25+i*.22,21+i*2.35,37+i*.2,.06,M.white,.28);
-for(const [x,z] of [[23,25],[39,27],[37,39],[21,37]]){
- box(.33,4.8,.33,M.wood,sx(x),2.55,sz(z))
-}
-footprint(courtPoly,.14,M.roofCourt,5.0);
 textLabel('COVERED COURT',29,32,7.8,22);
 // Outdoor play space and smaller covered play feature.
 footprint(SITE_PLAN_V1.kids,.15,M.kids,.07);
@@ -240,9 +209,10 @@ $('materials').addEventListener('click',()=>{
  const profile=materialProfiles[materialIndex];
  architecture.setMaterialProfile(profile);
  siteMaterials.setProfile(profile);
+ sports.setQuality(profile);
  $('materials').textContent='Materials: '+profile;
  $('materials').classList.toggle('active',profile!=='Performance');
- $('detail').textContent='Phase 3 · '+profile+' material profile · '+architecture.metrics.windows+' windows · '+architecture.getMaterialInfo().textures+' shared texture maps';
+ $('detail').textContent='Phase 4 · '+profile+' material profile · football, track, court and pool · '+architecture.metrics.windows+' facade windows';
 });
 textLabel('SOUTH SCHOOL WING',42,81.5,SITE_PLAN_V1.buildingHeightUnits.southSchool+2,25);
 textLabel('EAST SCHOOL WING',71.7,56,SITE_PLAN_V1.buildingHeightUnits.eastSchool+2,25);
@@ -255,7 +225,7 @@ $('arch').addEventListener('click',()=>{
  $('arch').textContent='Architecture: '+(detailedArchitecture?'Detailed':'Blockout');
  $('arch').classList.toggle('active',detailedArchitecture);
  $('detail').textContent=detailedArchitecture
-   ? 'Phase 3 · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
+   ? 'Phase 4 · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
    : 'Phase 1 view · massing only (details hidden)';
 });
 // Parking lines intentionally schematic and not an inventory of real vehicle spaces.
@@ -288,6 +258,8 @@ const targets={
  overview:{mode:'orbit',x:50,z:50,y:4,yaw:.7,pitch:.82,dist:180},
  top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
  field:{mode:'orbit',x:53,z:41,y:4,yaw:.65,pitch:.72,dist:76},
+ court:{mode:'orbit',x:29,z:32,y:3.9,yaw:-.72,pitch:.58,dist:37},
+ pool:{mode:'orbit',x:30,z:17,y:2.2,yaw:.65,pitch:.65,dist:34},
  buildings:{mode:'orbit',x:72,z:65,y:5,yaw:-.7,pitch:.6,dist:89},
  facade:{mode:'orbit',x:73,z:68,y:5.5,yaw:-.58,pitch:.38,dist:35},
  roofline:{mode:'orbit',x:76,z:72,y:6.5,yaw:-.72,pitch:.67,dist:34},
@@ -371,12 +343,12 @@ function tick(dt){
 let previous=performance.now();
 function animate(now){
  const dt=Math.min(.065,Math.max(0,(now-previous)/1000));previous=now;
- tick(dt);renderer.render(scene,camera);requestAnimationFrame(animate)
+ tick(dt);sports.update(dt);renderer.render(scene,camera);requestAnimationFrame(animate)
 }
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 3 built · '+architecture.metrics.windows+' windows · procedural facade and paving maps · '+architecture.metrics.instancedBatches+' detail batches';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 4 built · '+sports.metrics.trackLaneLines+' track lanes · '+sports.metrics.poolLaneCount+' pool lanes · covered court and football field';requestAnimationFrame(animate);
 </script>
 </body></html>
