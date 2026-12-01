@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Commons | Phase 02B — Facade & Roofline Refinement</title>
+<title>Campus Commons | Phase 03 — Materials & Textures</title>
 <style>
 :root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
 *{box-sizing:border-box}
@@ -35,9 +35,9 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <body>
 <canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
 <div id="progress">Preparing 3D campus blockout…</div>
-<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / ARCHITECTURAL DETAIL / 2B</div>
-<h1>The Campus — Facade Depth & Rooflines</h1>
-<p>The second architecture pass adds window reveals, deep sunshades, projecting cornices and articulated rooflines. All four school masses remain schematic and non-combat.</p>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / MATERIALS & TEXTURES / 03</div>
+<h1>The Campus — Material Study</h1>
+<p>Procedural plaster, brick, concrete, roof and metal surfaces now bring texture and depth to the school-inspired architecture. Cycle material quality for low-end laptops.</p>
 <div id="detail">Overview · all major zones</div></div>
 <div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
 <button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
@@ -55,7 +55,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="top">Site Plan</button>
 <button data-view="walk">Walk</button>
 <button data-view="field">Sports View</button>
-<button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button data-view="roofline">Roofline</button><button id="arch" class="active">Architecture: Detailed</button>
+<button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button data-view="roofline">Roofline</button><button id="arch" class="active">Architecture: Detailed</button><button id="materials" class="active">Materials: Balanced</button>
 <button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
 <a class="link" href="/">Game Hub</a>
@@ -230,7 +230,17 @@ const south=SITE_PLAN_V1.southSchool;
 const east=SITE_PLAN_V1.eastSchool;
 const link=SITE_PLAN_V1.connectingSchool;
 const center=SITE_PLAN_V1.mainSchool;
-const architecture=buildCampusArchitecture(scene,SITE_PLAN_V1,{scale:1.38});
+const architecture=buildCampusArchitecture(scene,SITE_PLAN_V1,{scale:1.38,materialProfile:'Balanced',textureSize:256});
+const materialProfiles=['Performance','Balanced','Detailed'];
+let materialIndex=1;
+$('materials').addEventListener('click',()=>{
+ materialIndex=(materialIndex+1)%materialProfiles.length;
+ const profile=materialProfiles[materialIndex];
+ architecture.setMaterialProfile(profile);
+ $('materials').textContent='Materials: '+profile;
+ $('materials').classList.toggle('active',profile!=='Performance');
+ $('detail').textContent='Phase 3 · '+profile+' material profile · '+architecture.metrics.windows+' windows · '+architecture.getMaterialInfo().textures+' shared texture maps';
+});
 textLabel('SOUTH SCHOOL WING',42,81.5,SITE_PLAN_V1.buildingHeightUnits.southSchool+2,25);
 textLabel('EAST SCHOOL WING',71.7,56,SITE_PLAN_V1.buildingHeightUnits.eastSchool+2,25);
 textLabel('LINK',67,80.5,SITE_PLAN_V1.buildingHeightUnits.connectingSchool+2,12);
@@ -242,7 +252,7 @@ $('arch').addEventListener('click',()=>{
  $('arch').textContent='Architecture: '+(detailedArchitecture?'Detailed':'Blockout');
  $('arch').classList.toggle('active',detailedArchitecture);
  $('detail').textContent=detailedArchitecture
-   ? 'Phase 2B · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
+   ? 'Phase 3 · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
    : 'Phase 1 view · massing only (details hidden)';
 });
 // Parking lines intentionally schematic and not an inventory of real vehicle spaces.
@@ -364,6 +374,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 2B built · '+architecture.metrics.windows+' fictional windows · '+architecture.metrics.instancedBatches+' instanced detail batches';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 3 built · '+architecture.metrics.windows+' windows · procedural material maps · '+architecture.metrics.instancedBatches+' detail batches';requestAnimationFrame(animate);
 </script>
 </body></html>
