@@ -41,7 +41,7 @@ assert.match(code,/setDetailed\(value\)/);
 assert.match(code,/CAMPUS_ARCHITECTURE_PHASE_2/);
 assert.match(code,/transparent:true/);
 assert.match(page,/data-view="roofline"/);
-assert.match(page,/ARCHITECTURAL DETAIL \/ 2B|MATERIALS & TEXTURES \/ 03|SPORTS COMPLEX \/ 04|RECREATION AREAS \/ 05/);
+assert.match(page,/ARCHITECTURAL DETAIL \/ 2B|MATERIALS & TEXTURES \/ 03|SPORTS COMPLEX \/ 04|RECREATION AREAS \/ 05|ROADS & TRANSPORT \/ 06/);
 for(const feature of ['roof-cornice','roof-upstands','window-shadow','window-reveal','sun-shelf','vertical-sun-fins','link-lower-glazing','roof-screen-slats']){
  assert.ok(code.includes("'"+feature+"'"),"Missing Phase 2B feature: "+feature);
 }
