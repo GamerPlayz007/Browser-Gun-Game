@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Campus Commons | Atrium Study</title>
+<title>Campus Commons | Connected Entrance & Atrium</title>
 <style>
 :root{font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:#f6f1e7;background:#101925}*{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -16,13 +16,14 @@ button:hover,a.btn:hover,button.active{background:#d9ae78;color:#162135}button:f
 @media(max-width:760px){#head{padding:11px 13px}h1{font-size:19px}#help{top:auto;bottom:107px;right:14px;max-width:180px}#note{display:none}#bar{bottom:8px}button,a.btn{padding:8px;font-size:11px}}
 </style></head><body>
 <canvas id="stage" aria-label="Interactive 3D campus-inspired lobby"></canvas>
-<div id="ui"><div id="head"><div class="kicker">CAMPUS COMMONS / ARCHITECTURE STUDY 01</div><h1>The Atrium</h1><p>Walk through an original school-inspired social lobby. Created from the photos as a recognisable architectural interpretation, not an exact floor plan.</p><span id="sub">3D environment • no combat</span></div>
+<div id="ui"><div id="head"><div class="kicker">CAMPUS COMMONS / ARCHITECTURE STUDY 01</div><h1>Campus Entrance & Atrium</h1><p>Explore a connected outdoor entrance and school-inspired atrium in one peaceful 3D world. The architecture is approximate, not the exact layout of a real campus.</p><span id="sub">3D environment • no combat</span></div>
 <div id="help">MOUSE: drag to look<br>WASD: walk in Walk mode<br>SHIFT: move faster<br>SCROLL: orbit zoom<br>ESC: release pointer</div>
-<div id="note">Choose a viewpoint or select Walk to explore the lobby in 3D.</div><div id="reticle"></div>
-<div id="bar"><button data-view="atrium" class="active">Atrium</button><button data-view="entrance">Entrance</button><button data-view="lounge">Lounge</button><button data-view="reception">Reception</button><button data-view="sky">Skylight</button><button id="walk">Walk</button><button id="quality">Quality: Balanced</button><a class="btn" href="/">← Game hub</a></div>
+<div id="note">Start at Outside entrance, choose Walk in, or explore the Atrium. Walk through the glass doors in either direction.</div><div id="reticle"></div>
+<div id="bar"><button data-view="atrium" class="active">Atrium</button><button data-view="entrance">Inside entrance</button><button data-view="outside">Outside entrance</button><button data-view="approach">Walk in</button><button data-view="lounge">Lounge</button><button data-view="reception">Reception</button><button data-view="sky">Skylight</button><button id="walk">Walk</button><button id="quality">Quality: Balanced</button><a class="btn" href="/">← Game hub</a></div>
 <div id="fail" role="alert">Unable to start 3D rendering. Try Chrome with WebGL enabled.</div></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
+import {createCampusForecourt} from './campus-forecourt.js';
 const canvas=document.getElementById('stage'), info=document.getElementById('sub');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
@@ -56,8 +57,8 @@ box(0,-.005,19.4,47,.05,9,tileMat);
 const seam=mat('#d1c7b7');box(0,.055,12.95,33,.025,.08,seam);
 for(const x of [-23.9,23.9]){box(x,4,0,.55,8,50,cream);box(x,11,0,.55,6,50,white)}
 box(0,11,-24,48,7,.6,white);box(-15,3,-24,17,6,.5,cream);box(15,3,-24,17,6,.5,cream);box(0,5.2,-24,13,1,.6,white);
-box(-15,3,24,16,6,.5,cream);box(15,3,24,16,6,.5,cream);box(0,7.3,24,16,14,.4,white);
-for(let i=-5;i<=5;i++){const x=i*1.3;if(Math.abs(x)<7){box(x,2.9,23.8,.045,5.75,.06,metal);box(x,5.78,23.8,1.25,.06,.08,metal);box(x,.15,23.8,1.25,.12,.08,metal);if(i<5)plane(x+.62,2.9,23.82,1.24,5.6,glass)}} 
+box(-15,3,24,16,6,.5,cream);box(15,3,24,16,6,.5,cream);box(0,10.2,24,16,7.65,.4,white);
+for(let i=-5;i<=5;i++){const x=i*1.3;if(Math.abs(x)<7){if(i!==0)box(x,2.9,23.8,.045,5.75,.06,metal);box(x,5.78,23.8,1.25,.06,.08,metal);box(x,.15,23.8,1.25,.12,.08,metal);if(i<5 && i!==-1 && i!==0)plane(x+.62,2.9,23.82,1.24,5.6,glass)}} 
 // Upper gallery: raised deck around an open central void, railing system and white rectangular beams.
 for(const x of [-19.6,19.6])box(x,6.35,0,9.8,.36,47,offWhite);
 for(const z of [-20,20])box(0,6.35,z,30,.36,7,offWhite);
@@ -140,14 +141,18 @@ for(let i=0;i<7;i++){const angle=i*Math.PI*2/7;const sphere=mesh(new T.Icosahedr
 for(const p of [[-20,17],[20,17],[-20,-19],[20,-19]])plant(p[0],p[1],.8);
 // Artificial glints and small wall lights.
 for(const x of [-13,-6,6,13]){box(x,8.9,-23.3,.5,.12,.5,metal);const l=new T.PointLight(0xffedd1,.32,7);l.position.set(x,8.65,-22);scene.add(l)}
+// The exterior and interior share this ONE Three.js scene, floor and renderer.
+const exterior = createCampusForecourt(scene);
+const exteriorCars = [{x:-19,z:43},{x:-19,z:63},{x:19,z:54},{x:19,z:74}];
+let visibleZone = '';
 // Ground-level navigation stays deliberately simplified; this is a non-combat social scene.
 const state={mode:'orbit',yaw:.58,pitch:.29,dist:17,target:new T.Vector3(0,3.7,0),x:0,z:18,walkYaw:0,walkPitch:0};
-const views={atrium:{mode:'orbit',yaw:.58,pitch:.29,dist:17,target:[0,3.7,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'walk',x:0,z:0,yaw:0,pitch:1.28}};
+const views={atrium:{mode:'orbit',yaw:.58,pitch:.29,dist:17,target:[0,3.7,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},outside:{mode:'orbit',yaw:0,pitch:.15,dist:31,target:[0,4.2,29]},approach:{mode:'walk',x:0,z:42,yaw:0,pitch:-.04},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'walk',x:0,z:0,yaw:0,pitch:1.28}};
 const keys=new Set();let down=false,dragX=0,dragY=0;
 function selectView(name){const v=views[name];if(!v)return;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 state.mode=v.mode;if(v.mode==='orbit'){state.yaw=v.yaw;state.pitch=v.pitch;state.dist=v.dist;state.target.set(...v.target)}else{state.x=v.x;state.z=v.z;state.walkYaw=v.yaw;state.walkPitch=v.pitch}document.getElementById('walk').classList.toggle('active',state.mode==='walk');document.getElementById('reticle').style.display=state.mode==='walk'?'block':'none';info.textContent=(state.mode==='walk'?'Walk mode • use WASD':'Orbit mode • drag to look')+' • peaceful social environment'}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>selectView(b.dataset.view)));
-document.getElementById('walk').onclick=()=>{selectView('entrance');canvas.focus();};
+document.getElementById('walk').onclick=()=>{selectView('approach');canvas.focus();};
 let high=false;document.getElementById('quality').onclick=()=>{high=!high;renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.7:1));document.getElementById('quality').textContent='Quality: '+(high?'High':'Performance')};
 function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
 canvas.addEventListener('pointerdown',e=>{down=true;dragX=e.clientX;dragY=e.clientY;canvas.setPointerCapture(e.pointerId)});
@@ -157,7 +162,23 @@ canvas.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-dra
 canvas.addEventListener('wheel',e=>{if(state.mode==='orbit'){e.preventDefault();state.dist=clamp(state.dist+e.deltaY*.02,9,72)}},{passive:false});
 addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);if(e.code.startsWith('Arrow'))e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
-function canStep(x,z){if(Math.abs(x)>22.2||Math.abs(z)>22.2)return false;for(const b of obstacles){if(Math.abs(x-b.x)<b.w+.37&&Math.abs(z-b.z)<b.d+.37)return false}for(const c of columns){if(Math.abs(x-c[0])<1.1&&Math.abs(z-c[1])<1.1)return false}return true}
+function canStep(x,z){
+  if(z < -22.2 || z > 88 || Math.abs(x) > (z<25.5?22.2:36.5)) return false;
+  // The public glazed opening is the only connection through the front wall.
+  if(z >= 22.05 && z < 25.45 && Math.abs(x) > 1.28) return false;
+  if(z <= 23.8){
+    for(const b of obstacles){if(Math.abs(x-b.x)<b.w+.37&&Math.abs(z-b.z)<b.d+.37)return false}
+    for(const c of columns){if(Math.abs(x-c[0])<1.1&&Math.abs(z-c[1])<1.1)return false}
+  }
+  if(z > 25.4) {
+    if(x>21.3 && x<34.2 && z<71.2) return false;
+    if(x < -22.3 && x > -33.9 && z < 64.5) return false;
+    for(const c of exteriorCars){
+      if(Math.abs(x-c.x)<1.55 && Math.abs(z-c.z)<2.65) return false;
+    }
+  }
+  return true;
+}
 let prev=performance.now();function render(now){const dt=Math.min(.06,(now-prev)/1000||0);prev=now;
 if(state.mode==='walk'){let f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
 let s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
@@ -166,6 +187,11 @@ const dx=-Math.sin(state.walkYaw)*f+Math.cos(state.walkYaw)*s;const dz=-Math.cos
 if(canStep(state.x+dx,state.z))state.x+=dx;if(canStep(state.x,state.z+dz))state.z+=dz}
 camera.position.set(state.x,1.68,state.z);camera.rotation.set(state.walkPitch,state.walkYaw,0);
 }else{camera.position.set(state.target.x+state.dist*Math.sin(state.yaw)*Math.cos(state.pitch),state.target.y+state.dist*Math.sin(state.pitch),state.target.z+state.dist*Math.cos(state.yaw)*Math.cos(state.pitch));camera.lookAt(state.target)}
+exterior.tick(dt,state.mode==='walk'?{x:state.x,z:state.z}:null);
+if(state.mode==='walk'){
+  const zone=exterior.region({x:state.x,z:state.z});
+  if(zone!==visibleZone){visibleZone=zone;info.textContent=zone+' • WASD to explore • no combat';}
+}
 renderer.render(scene,camera);requestAnimationFrame(render)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 selectView('atrium');requestAnimationFrame(render);
