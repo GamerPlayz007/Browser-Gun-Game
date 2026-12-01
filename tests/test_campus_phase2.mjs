@@ -31,7 +31,7 @@ for(const building of layout.buildings){
  }
 }
 assert.match(page,/import \{buildCampusArchitecture\} from '\.\/campus-architecture-v2\.js'/);
-assert.match(page,/buildCampusArchitecture\(scene,SITE_PLAN_V1,\{scale:1\.38\}\)/);
+assert.match(page,/buildCampusArchitecture\(scene,SITE_PLAN_V1,\{scale:1\.38,materialProfile:'Balanced',textureSize:256\}\)/);
 assert.match(page,/data-view="facade"/);
 assert.match(page,/id="arch"/);
 assert.match(page,/architecture\.setDetailed\(detailedArchitecture\)/);
@@ -41,7 +41,7 @@ assert.match(code,/setDetailed\(value\)/);
 assert.match(code,/CAMPUS_ARCHITECTURE_PHASE_2/);
 assert.match(code,/transparent:true/);
 assert.match(page,/data-view="roofline"/);
-assert.match(page,/ARCHITECTURAL DETAIL \/ 2B|MATERIALS & TEXTURES \/ 03/);
+assert.match(page,/ARCHITECTURAL DETAIL \/ 2B|MATERIALS & TEXTURES \/ 03|SPORTS COMPLEX \/ 04/);
 for(const feature of ['roof-cornice','roof-upstands','window-shadow','window-reveal','sun-shelf','vertical-sun-fins','link-lower-glazing','roof-screen-slats']){
  assert.ok(code.includes("'"+feature+"'"),"Missing Phase 2B feature: "+feature);
 }
