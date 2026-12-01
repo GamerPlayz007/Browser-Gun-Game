@@ -16,14 +16,14 @@ button:hover,a.btn:hover,button.active{background:#d9ae78;color:#162135}button:f
 @media(max-width:760px){#head{padding:11px 13px}h1{font-size:19px}#help{top:auto;bottom:107px;right:14px;max-width:180px}#note{display:none}#bar{bottom:8px}button,a.btn{padding:8px;font-size:11px}}
 </style></head><body>
 <canvas id="stage" aria-label="Interactive 3D campus-inspired lobby"></canvas>
-<div id="ui"><div id="head"><div class="kicker">CAMPUS COMMONS / ARCHITECTURE STUDY 01</div><h1>Campus Entrance & Atrium</h1><p>Explore a connected outdoor entrance and school-inspired atrium in one peaceful 3D world. The architecture is approximate, not the exact layout of a real campus.</p><span id="sub">3D environment • no combat</span></div>
+<div id="ui"><div id="head"><div class="kicker">CAMPUS COMMONS / ARCHITECTURE STUDY 01</div><h1>Campus Entrance & Atrium</h1><p>Explore a connected outdoor entrance and school-inspired atrium in one peaceful 3D world. The exterior uses our previous v0.3 geometry; only its doorway is adjusted to connect the fictional lobby.</p><span id="sub">3D environment • no combat</span></div>
 <div id="help">MOUSE: drag to look<br>WASD: walk in Walk mode<br>SHIFT: move faster<br>SCROLL: orbit zoom<br>ESC: release pointer</div>
 <div id="note">Start at Outside entrance, choose Walk in, or explore the Atrium. Walk through the glass doors in either direction.</div><div id="reticle"></div>
 <div id="bar"><button data-view="atrium" class="active">Atrium</button><button data-view="entrance">Inside entrance</button><button data-view="outside">Outside entrance</button><button data-view="approach">Walk in</button><button data-view="lounge">Lounge</button><button data-view="reception">Reception</button><button data-view="sky">Skylight</button><button id="walk">Walk</button><button id="quality">Quality: Balanced</button><a class="btn" href="/">← Game hub</a></div>
 <div id="fail" role="alert">Unable to start 3D rendering. Try Chrome with WebGL enabled.</div></div>
 <script type="module">
 import * as T from './vendor/three.module.js';
-import {createCampusForecourt} from './campus-forecourt.js';
+import {createCampusOriginalExterior} from './campus-v03-exterior.js';
 const canvas=document.getElementById('stage'), info=document.getElementById('sub');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
@@ -142,12 +142,12 @@ for(const p of [[-20,17],[20,17],[-20,-19],[20,-19]])plant(p[0],p[1],.8);
 // Artificial glints and small wall lights.
 for(const x of [-13,-6,6,13]){box(x,8.9,-23.3,.5,.12,.5,metal);const l=new T.PointLight(0xffedd1,.32,7);l.position.set(x,8.65,-22);scene.add(l)}
 // The exterior and interior share this ONE Three.js scene, floor and renderer.
-const exterior = createCampusForecourt(scene);
-const exteriorCars = [{x:-19,z:43},{x:-19,z:63},{x:19,z:54},{x:19,z:74}];
+const exterior = createCampusOriginalExterior(scene);
+const exteriorCars = [{x:-41,z:116.56},{x:-33,z:116.56},{x:-25,z:116.56},{x:38,z:117.56},{x:46,z:117.56}];
 let visibleZone = '';
 // Ground-level navigation stays deliberately simplified; this is a non-combat social scene.
 const state={mode:'orbit',yaw:.58,pitch:.29,dist:17,target:new T.Vector3(0,3.7,0),x:0,z:18,walkYaw:0,walkPitch:0};
-const views={atrium:{mode:'orbit',yaw:.58,pitch:.29,dist:17,target:[0,3.7,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},outside:{mode:'orbit',yaw:0,pitch:.15,dist:31,target:[0,4.2,29]},approach:{mode:'walk',x:0,z:42,yaw:0,pitch:-.04},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'walk',x:0,z:0,yaw:0,pitch:1.28}};
+const views={atrium:{mode:'orbit',yaw:.58,pitch:.29,dist:17,target:[0,3.7,0]},entrance:{mode:'walk',x:0,z:18,yaw:0,pitch:-.06},outside:{mode:'orbit',yaw:.06,pitch:.16,dist:38,target:[0,6,25]},approach:{mode:'walk',x:0,z:42,yaw:0,pitch:-.04},lounge:{mode:'walk',x:1,z:8.8,yaw:0,pitch:-.04},reception:{mode:'walk',x:7,z:-8,yaw:-.6,pitch:0},sky:{mode:'walk',x:0,z:0,yaw:0,pitch:1.28}};
 const keys=new Set();let down=false,dragX=0,dragY=0;
 function selectView(name){const v=views[name];if(!v)return;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 state.mode=v.mode;if(v.mode==='orbit'){state.yaw=v.yaw;state.pitch=v.pitch;state.dist=v.dist;state.target.set(...v.target)}else{state.x=v.x;state.z=v.z;state.walkYaw=v.yaw;state.walkPitch=v.pitch}document.getElementById('walk').classList.toggle('active',state.mode==='walk');document.getElementById('reticle').style.display=state.mode==='walk'?'block':'none';info.textContent=(state.mode==='walk'?'Walk mode • use WASD':'Orbit mode • drag to look')+' • peaceful social environment'}
@@ -163,7 +163,7 @@ canvas.addEventListener('wheel',e=>{if(state.mode==='orbit'){e.preventDefault();
 addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){keys.add(e.code);if(e.code.startsWith('Arrow'))e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 function canStep(x,z){
-  if(z < -22.2 || z > 88 || Math.abs(x) > (z<25.5?22.2:36.5)) return false;
+  if(z < -22.2 || z > 135 || Math.abs(x) > (z<25.5?22.2:71)) return false;
   // The public glazed opening is the only connection through the front wall.
   if(z >= 22.05 && z < 25.45 && Math.abs(x) > 1.28) return false;
   if(z <= 23.8){
@@ -171,8 +171,9 @@ function canStep(x,z){
     for(const c of columns){if(Math.abs(x-c[0])<1.1&&Math.abs(z-c[1])<1.1)return false}
   }
   if(z > 25.4) {
-    if(x>21.3 && x<34.2 && z<71.2) return false;
-    if(x < -22.3 && x > -33.9 && z < 64.5) return false;
+    // The original v0.3 feature pavilion and wing are solid.
+    if(x>34 && x<57 && z<30) return false;
+    if(z<29 && Math.abs(x)>7.8) return false;
     for(const c of exteriorCars){
       if(Math.abs(x-c.x)<1.55 && Math.abs(z-c.z)<2.65) return false;
     }
