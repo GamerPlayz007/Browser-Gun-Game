@@ -11,7 +11,7 @@
     "test:workshop": "node --check static/workshop.js && node --check static/workshop-library-ui.js && node --check static/workshop-library.js && node --check static/workshop-comparison.js && node --check static/workshop-wall-racks.js && node --check static/workshop-component-inspector.js && node tools/test-workshop.mjs && node tools/test-workshop-library.mjs && node tools/test-workshop-stage2.mjs && node tools/test-workshop-wall-racks.mjs && node tools/test-workshop-top-parts.mjs && python -m py_compile tools/blender_lantern_stage2.py",
     "test:workshop:production": "node --check static/workshop-comparison.js && node tools/test-workshop-stage2.mjs && python -m py_compile tools/blender_lantern_stage2.py",
     "test:awp": "node --check static/awp01_v03_model.js && node tools/test-awp01-v03-integration.mjs",
-    "test:campus": "node tests/test_campus_site_plan.mjs && node tests/test_campus_phase2.mjs && node tests/test_campus_phase3.mjs"
+    "test:campus": "node tests/test_campus_site_plan.mjs && node tests/test_campus_phase2.mjs && node tests/test_campus_phase3.mjs && node tests/test_campus_phase4.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
