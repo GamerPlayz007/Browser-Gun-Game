@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Commons | Exterior Site Plan — Phase 01</title>
+<style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
+*{box-sizing:border-box}
+html,body{height:100%;width:100%;margin:0;overflow:hidden}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+.hud{position:absolute;z-index:5;pointer-events:none}
+#intro{left:18px;top:18px;width:min(355px,calc(100% - 36px));padding:17px 18px;background:#112337e8;border:1px solid #ecf2f628;border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 16px 45px #0b13234d}
+.eyebrow{font-size:10px;letter-spacing:.21em;font-weight:750;color:#b3e9da}
+h1{font-size:clamp(22px,2.4vw,27px);line-height:1.07;letter-spacing:-.045em;margin:8px 0 10px}
+p{margin:0;color:#c6d7dd;font-size:12px;line-height:1.65}
+#detail{margin-top:11px;color:#f3ddaf;min-height:16px;font-size:12px;font-weight:600}
+#right{right:17px;top:18px;width:min(238px,calc(100% - 34px));padding:14px;background:#112337dc;border:1px solid #eff8fc27;border-radius:14px;backdrop-filter:blur(10px);pointer-events:auto}
+#right strong{display:block;font-size:11px;letter-spacing:.14em;margin-bottom:8px;color:#fff}
+.zone{display:flex;align-items:center;width:100%;gap:9px;text-align:left;padding:6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#dce8ec;font:inherit;font-size:11px;cursor:pointer}
+.zone:hover,.zone.active{background:#ffffff18;border-color:#ffffff36}
+.sw{width:12px;height:12px;flex:none;border-radius:3px;border:1px solid #ffffff69}
+#compass{position:absolute;right:20px;bottom:106px;font-size:11px;letter-spacing:.17em;font-weight:700;color:#10273c;background:#f3f8f2df;padding:9px 13px;border-radius:12px;pointer-events:none}
+#toolbar{position:absolute;z-index:6;bottom:17px;left:50%;transform:translateX(-50%);width:min(880px,calc(100% - 22px));background:#112337ed;border:1px solid #edf7fb32;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 12px;box-shadow:0 20px 60px #09162591;backdrop-filter:blur(16px)}
+button,.link{font:650 12px system-ui;border:1px solid #ffffff29;border-radius:9px;background:#f6f8fa15;color:#eef4f6;padding:10px 12px;cursor:pointer;text-decoration:none}
+button:hover,button.active,.link:hover{background:#e8d9b8;color:#19303b}
+button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offset:2px}
+#info{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);max-width:min(590px,90vw);background:#162a3ce5;border:1px solid #ffffff26;padding:8px 14px;border-radius:10px;text-align:center;font-size:11px;color:#d9e8ec;pointer-events:none}
+#progress{position:absolute;inset:0;display:grid;place-items:center;background:#142330;z-index:20;color:#e4f3f0;font-size:16px}
+#progress[hidden]{display:none}
+@media(max-width:800px){#right{top:auto;bottom:105px;max-height:150px;overflow:auto}#intro{padding:12px 14px;width:280px}#intro p{display:none}h1{font-size:21px}#info{display:none}#compass{bottom:98px;right:12px}#toolbar{bottom:8px}button,.link{padding:8px;font-size:11px}}
+@media(max-width:520px){#right{display:none}#intro{max-width:calc(100% - 25px)}#toolbar{gap:4px;padding:8px}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
+<div id="progress">Preparing 3D campus blockout…</div>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / MASTER PLAN / 01</div>
+<h1>The Campus, From Above.</h1>
+<p>A game-ready <b>conceptual blockout</b> from your exterior zone drawing. The positions are schematic, not surveyed dimensions; no real corridors, access controls or room layouts are included.</p>
+<div id="detail">Overview · all major zones</div></div>
+<div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
+<button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
+<button class="zone" data-zone="court"><i class="sw" style="background:#dfbf87"></i>Covered court</button>
+<button class="zone" data-zone="bus"><i class="sw" style="background:#d9d7ba"></i>Bus yard</button>
+<button class="zone" data-zone="field"><i class="sw" style="background:#8bb69b"></i>Football field & track</button>
+<button class="zone" data-zone="kids"><i class="sw" style="background:#b8d7a1"></i>Kids play areas</button>
+<button class="zone" data-zone="buildings"><i class="sw" style="background:#cadce3"></i>School wings</button>
+<button class="zone" data-zone="parking"><i class="sw" style="background:#abb9c3"></i>Parking & drop-off</button>
+</div>
+<div id="compass">↑ N <span style="font-weight:400">· schematic</span></div>
+<div id="info">Drag to orbit · Scroll to zoom · Click any zone in the legend · Walk: WASD / Shift</div>
+<div id="toolbar">
+<button data-view="overview" class="active">3D Overview</button>
+<button data-view="top">Site Plan</button>
+<button data-view="walk">Walk</button>
+<button data-view="field">Sports View</button>
+<button data-view="buildings">School View</button>
+<button id="labels">Labels: On</button>
+<a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
+<a class="link" href="/">Game Hub</a>
+</div>
+<script type="module">
+import * as T from './vendor/three.module.js';
+const $ = id => document.getElementById(id);
+const canvas=$('stage');
+let renderer,scene,camera;
+try {renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}
+catch(e){$('progress').textContent='WebGL is unavailable. Enable hardware acceleration in Chrome.';throw e}
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.4;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));
+renderer.setSize(innerWidth,innerHeight);
+scene=new T.Scene();scene.background=new T.Color(0xc1d6e3);scene.fog=new T.Fog(0xc1d6e3,200,360);
+camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.12,500);
+camera.rotation.order='YXZ';
+scene.add(new T.HemisphereLight(0xecfaff,0xa3b2a3,2.5));
+const sun=new T.DirectionalLight(0xffe9cb,2.7);sun.position.set(-65,105,38);scene.add(sun);
+const fill=new T.DirectionalLight(0xcdefff,.5);fill.position.set(80,45,-54);scene.add(fill);
+const material=(color,metalness=0,roughness=.89)=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide});
+const M={
+  ground:material('#c7d3c4'),site:material('#dde2df'),street:material('#bdc7cb'),
+  concrete:material('#bdc5c5'),school:material('#eff1eb'),roof:material('#bdcbd3'),
+  roofAlt:material('#d4e0e2'),roofEdge:material('#637c8b'),
+  pitch:material('#89bda2'),pitchStripe:material('#8dbfa5'),
+  track:material('#758c82'),trackLine:material('#f0f2d9'),
+  pool:material('#73c2d8',.15,.32),poolEdge:material('#e4e9e0'),
+  court:material('#d8bd8b'),roofCourt:material('#eddfbf',0,.5),
+  bus:material('#e1d8a5'),busYellow:material('#efb738'),busGlass:material('#527983',.1,.4),
+  kids:material('#b6d79d'),playBlue:material('#3b9bba'),playOrange:material('#e6a760'),
+  parking:material('#b6c4cd'),white:material('#f8faf5'),
+  path:material('#e6e7de'),dark:material('#2d4b59'),wood:material('#a57c58'),
+  tree:material('#577b5f'),tree2:material('#7fa078'),trunk:material('#887657'),
+  wall:material('#e0d4c1'),grass:material('#b0cda5'),shadow:material('#b4b9b0')
+};
+const sx=x=>(x-50)*1.38,sz=z=>(z-50)*1.38;
+const box=(w,h,d,m,x,y,z,parent=scene)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o};
+const group=(x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);scene.add(g);return g};
+function coords(points){return points.map(([x,z])=>[sx(x),sz(z)])}
+function footprint(points,height,m,baseY=0,parent=scene){
+  const sh=new T.Shape(),p=coords(points);
+  sh.moveTo(p[0][0],-p[0][1]);for(let i=1;i<p.length;i++)sh.lineTo(p[i][0],-p[i][1]);sh.closePath();
+  const geo=new T.ExtrudeGeometry(sh,{depth:height,bevelEnabled:false,curveSegments:3});
+  geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,m);mesh.position.y=baseY;parent.add(mesh);return mesh;
+}
+function outline(points,y,m=M.white,closed=true){
+  const p=coords(points).map(([x,z])=>new T.Vector3(x,y,z));
+  if(closed)p.push(p[0].clone());
+  const l=new T.Line(new T.BufferGeometry().setFromPoints(p),new T.LineBasicMaterial({color:m.color||0xffffff,transparent:true,opacity:.87}));
+  scene.add(l);return l
+}
+function strip(x1,z1,x2,z2,width,m,y=.12){
+  const a=new T.Vector2(sx(x1),sz(z1)),b=new T.Vector2(sx(x2),sz(z2)),len=a.distanceTo(b);
+  const o=box(width,.045,len,m,(a.x+b.x)/2,y,(a.y+b.y)/2);
+  o.rotation.y=-Math.atan2(b.x-a.x,b.y-a.y);return o
+}
+function canvasTex(label,fg='#203c4b',bg='rgba(255,255,255,0)'){
+  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  g.clearRect(0,0,512,128);
+  if(bg!=='rgba(255,255,255,0)'){g.fillStyle=bg;g.fillRect(0,0,512,128)}
+  g.fillStyle=fg;g.font='700 44px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(label,256,64,492);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
+}
+const labels=[];
+function textLabel(text,x,z,y=4,width=20,fg='#1d3d50'){
+  const obj=new T.Sprite(new T.SpriteMaterial({map:canvasTex(text,fg),transparent:true,depthTest:false,depthWrite:false}));
+  obj.position.set(sx(x),y,sz(z));obj.scale.set(width,5.2,1);obj.renderOrder=8;scene.add(obj);labels.push(obj);return obj;
+}
+function dotSphere(x,z,y,r,m){
+  const o=new T.Mesh(new T.IcosahedronGeometry(r,1),m);o.position.set(sx(x),y,sz(z));scene.add(o);return o
+}
+const planBase=[[8,5],[90,5],[96,32],[96,89],[72,98],[11,98],[4,87]];
+footprint(planBase,.18,M.site,-.35);
+box(240,.15,240,M.ground,0,-.5,0);
+const border=outline(planBase,.24,M.roofEdge);
+border.material.opacity=.8;
+const zones={
+  pool:{name:'Pool zone',point:[31,15],text:'Water zone and pool building footprint',dist:49},
+  court:{name:'Covered court',point:[29,28],text:'Roofed multiuse court',dist:51},
+  bus:{name:'Bus yard',point:[17,61],text:'Simplified bus zone; stalls are decorative',dist:65},
+  field:{name:'Field & track',point:[53,42],text:'Oval track surrounding a football field',dist:62},
+  kids:{name:'Kids play areas',point:[49,68],text:'Open and covered play spaces',dist:55},
+  buildings:{name:'School wings',point:[72,66],text:'Main school masses; no interior floorplan',dist:70},
+  parking:{name:'Parking & drop-off',point:[46,90],text:'General front parking and side parking zones',dist:66}
+};
+// Site perimeter edges are intentionally schematic and do not reproduce real access arrangements.
+const frontRoad=[[9,84],[75,84],[83,90],[77,97],[18,97],[7,92]];
+footprint(frontRoad,.09,M.parking,.06);
+const eastParking=[[87,31],[96,32],[96,91],[86,94]];
+footprint(eastParking,.10,M.parking,.05);
+const leftBus=[[9,35],[25,37],[23,75],[17,86],[6,83]];
+footprint(leftBus,.10,M.bus,.05);
+// Bus-yard buses as simple instanced rectangular volumes: schematic only.
+{
+ const count=17,body=new T.InstancedMesh(new T.BoxGeometry(1.3,.72,3.15),M.busYellow,count);
+ const roofs=new T.InstancedMesh(new T.BoxGeometry(1.1,.16,1.9),M.busGlass,count);
+ const tmp=new T.Object3D();
+ for(let i=0;i<count;i++){
+   tmp.position.set(sx(13+i%2*7),.52,sz(37+Math.floor(i/2)*4.9));
+   tmp.rotation.set(0,-.14,0);tmp.scale.set(1,1,1);tmp.updateMatrix();body.setMatrixAt(i,tmp.matrix);
+   tmp.position.y=1;tmp.updateMatrix();roofs.setMatrixAt(i,tmp.matrix);
+ }body.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;
+ scene.add(body,roofs);
+}
+for(let i=0;i<16;i++){const zz=38+i*2.75;strip(10,zz,23,zz+1,.13,M.white,.19)}
+// Main oval running track. Its geometry is a conceptual stadium footprint.
+function stadium(cx,cz,r,long,n=18){
+ const half=(long-2*r)/2,pts=[];
+ // Upper semicircle left -> right
+ for(let i=0;i<=n;i++){const a=Math.PI+i*Math.PI/n;pts.push([cx+r*Math.cos(a),cz-half+r*Math.sin(a)])}
+ // Lower semicircle right -> left
+ for(let i=0;i<=n;i++){const a=i*Math.PI/n;pts.push([cx+r*Math.cos(a),cz+half+r*Math.sin(a)])}
+ return pts;
+}
+footprint(stadium(52.2,40.4,15.4,47.4),.16,M.track,.07);
+for(const rr of [14.9,13.6,12.3,11.0]){
+ const loop=outline(stadium(52.2,40.4,rr,47.4-2*(15.4-rr)),.29,M.trackLine);
+ loop.material.opacity=.56;
+}
+footprint(stadium(52.2,40.4,10.5,39.5),.09,M.pitch,.24);
+// Field lines: no tactical/operational detail, only sports markings.
+outline([[43.5,23],[60.9,23],[60.9,57.4],[43.5,57.4]],.39,M.white);
+strip(43.5,40.2,60.9,40.2,.085,M.white,.40);
+const circle=[];
+for(let i=0;i<=40;i++){let a=i*Math.PI*2/40;circle.push([52.2+4.1*Math.cos(a),40.2+4.1*Math.sin(a)])}
+outline(circle,.41,M.white,false);
+outline([[48.2,23],[56.2,23],[56.2,29],[48.2,29]],.41,M.white);
+outline([[48.2,57.4],[56.2,57.4],[56.2,51.5],[48.2,51.5]],.41,M.white);
+textLabel('FOOTBALL FIELD',52.2,41,1.0,22);
+textLabel('TRACK',52.2,19,1.0,11);
+// Pool and covered sports court toward upper-left area.
+const poolPoly=[[25,11],[38,12],[37,23],[23,21]];
+footprint(poolPoly,1.35,M.poolEdge,.02);
+footprint([[26,12],[37,13],[36,21],[25,20]],.12,M.pool,1.38);
+for(let i=0;i<4;i++)strip(27,13.4+i*2,36,14.2+i*2,.065,M.white,1.54);
+textLabel('POOL ZONE',30,17,3.7,17);
+const courtPoly=[[23,25],[39,27],[37,39],[21,37]];
+footprint(courtPoly,.18,M.court,.06);
+for(let i=0;i<6;i++)strip(23+i*2.3,25+i*.22,21+i*2.35,37+i*.2,.06,M.white,.28);
+for(const [x,z] of [[23,25],[39,27],[37,39],[21,37]]){
+ box(.33,4.8,.33,M.wood,sx(x),2.55,sz(z))
+}
+footprint(courtPoly,.14,M.roofCourt,5.0);
+textLabel('COVERED COURT',29,32,7.8,22);
+// Outdoor play space and smaller covered play feature.
+footprint([[36,59],[62,61],[59,72],[34,69]],.15,M.kids,.07);
+textLabel('KIDS PLAY',48,64,1.35,16);
+for(const p of [[42,64],[47,67],[55,66]]){
+ const x=sx(p[0]),z=sz(p[1]);
+ box(1.15,.8,1.15,M.playOrange,x,.60,z);
+ box(.18,2.5,.18,M.playBlue,x+1.55,1.22,z);
+}
+footprint([[34,72],[59,73],[59,80],[33,79]],.12,M.kids,.05);
+for(const x of [35,40,45,50,55])box(.18,3.1,.18,M.wood,sx(x),1.55,sz(74));
+box((59-33)*1.38, .13, 7*1.38,M.roofCourt,sx(46),3.4,sz(76.5));
+textLabel('COVERED PLAY',46,77,5.5,19);
+// Simplified school wings: massing only, no exact interior layout.
+// Geometry is intentionally simplified relative to the supplied diagram.
+const south=[[25,77],[60,77],[61,86],[24,86],[21,83]];
+const east=[[68,37],[81,39],[81,48],[78,48],[78,65],[79,75],[61,75],[63,60]];
+const link=[[60,75],[73,75],[73,86],[61,86]];
+const center=[[73,73],[84,73],[84,89],[73,89]];
+function schoolMass(poly,h,label,x,z){
+ const p=footprint(poly,h,M.school,.09);
+ const cap=footprint(poly,.30,M.roof,h+.09);
+ const edges=outline(poly,h+.45,M.roofEdge);
+ edges.material.opacity=.86;
+ const minX=Math.min(...poly.map(v=>v[0])),maxX=Math.max(...poly.map(v=>v[0]));
+ for(let i=0;i<3;i++){
+   // broad facade color bands (not actual room/window locations)
+   const yy=.92+i*1.65;
+   if(yy<h-.7){strip(minX+.8,z-.5,maxX-.8,z-.5,.15,M.roofEdge,yy)}
+ }
+ textLabel(label,x,z,h+2,Math.min(25,label.length*1.75+6));
+ return p
+}
+schoolMass(south,6.5,'SOUTH SCHOOL WING',42,81.5);
+schoolMass(east,9.2,'EAST SCHOOL WING',71.7,56);
+schoolMass(link,5.6,'LINK',67,80.5);
+schoolMass(center,7.5,'SCHOOL',78,81.2);
+// Slight elevation differentiation so the four zones can be recognised as distinct masses.
+box(2,.35,6,M.roofAlt,sx(68),10,sz(54));
+// Parking lines intentionally schematic and not an inventory of real vehicle spaces.
+for(let i=0;i<20;i++){
+ const x=11.5+i*3.0;strip(x,88,x+2.3,94,.11,M.white,.19);
+}
+for(let i=0;i<19;i++){
+ const z=33+i*3.1;strip(88.5,z,95.1,z+1.1,.10,M.white,.19);
+}
+textLabel('FRONT PARKING / DROP-OFF',43,91,.85,35);
+textLabel('SIDE PARKING',92,65,.85,18);
+textLabel('BUS YARD',16,56,.9,16);
+// Decorative trees to communicate scale, low-poly and lightweight.
+function tree(x,z,size=1){
+ const trunk=new T.Mesh(new T.CylinderGeometry(.18*size,.26*size,3*size,6),M.trunk);
+ trunk.position.set(sx(x),1.5*size,sz(z));scene.add(trunk);
+ const head=dotSphere(x,z,3.9*size,1.75*size,M.tree);
+ head.scale.set(1.0,.75,1.0);
+ const head2=dotSphere(x+1.1,z,3.4*size,1.1*size,M.tree2);
+ head2.scale.y=.8;
+}
+for(const p of [[12,27],[16,25],[19,24],[8,71],[9,79],[26,69],[66,18],[72,24],[81,26],[84,70],[84,82],[30,66],[66,80],[92,18]])tree(...p,.9);
+// Ghosted masterplan boundary and adjacent roads, no identifiable gate or security points.
+strip(2,97,101,97,3.0,M.street,-.02);
+strip(98,7,98,98,3.0,M.street,-.02);
+textLabel('CAMPUS · CONCEPT BLOCKOUT',50,101,2.6,35);
+// Camera, focus presets, and navigation.
+const state={mode:'orbit',target:new T.Vector3(0,0,0),yaw:.68,pitch:.78,dist:173,walkX:sx(44),walkZ:sz(94),walkYaw:0,walkPitch:0,dragging:false,lastX:0,lastY:0};
+const targets={
+ overview:{mode:'orbit',x:50,z:50,y:4,yaw:.7,pitch:.82,dist:180},
+ top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
+ field:{mode:'orbit',x:53,z:41,y:4,yaw:.65,pitch:.72,dist:76},
+ buildings:{mode:'orbit',x:72,z:65,y:5,yaw:-.7,pitch:.6,dist:89},
+ walk:{mode:'walk',x:44,z:94,yaw:0,pitch:-.09}
+};
+function setView(key){
+ const v=targets[key];if(!v)return;
+ state.mode=v.mode;
+ if(v.mode==='orbit'){state.target.set(sx(v.x),v.y,sz(v.z));state.yaw=v.yaw;state.pitch=v.pitch;state.dist=v.dist}
+ else{state.walkX=sx(v.x);state.walkZ=sz(v.z);state.walkYaw=v.yaw;state.walkPitch=v.pitch}
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===key));
+ $('detail').textContent=v.mode==='walk'?'Walk mode · WASD / Shift':'View · '+(key==='top'?'2D-like site plan':key);
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.querySelectorAll('[data-zone]').forEach(b=>b.addEventListener('click',()=>{
+ const id=b.dataset.zone,z=zones[id];
+ state.mode='orbit';state.target.set(sx(z.point[0]),2,sz(z.point[1]));state.yaw=.65;state.pitch=.79;state.dist=z.dist;
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));
+ document.querySelectorAll('[data-zone]').forEach(q=>q.classList.toggle('active',q===b));
+ $('detail').textContent=z.name+' · '+z.text;
+}));
+let showLabels=true;
+$('labels').addEventListener('click',()=>{
+ showLabels=!showLabels;labels.forEach(l=>l.visible=showLabels);
+ $('labels').textContent='Labels: '+(showLabels?'On':'Off');
+ $('labels').classList.toggle('active',!showLabels);
+});
+canvas.addEventListener('pointerdown',e=>{state.dragging=true;state.lastX=e.clientX;state.lastY=e.clientY;canvas.classList.add('dragging');canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerup',e=>{state.dragging=false;canvas.classList.remove('dragging');if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)});
+canvas.addEventListener('pointercancel',()=>{state.dragging=false;canvas.classList.remove('dragging')});
+canvas.addEventListener('pointermove',e=>{
+ if(!state.dragging)return;
+ const dx=e.clientX-state.lastX,dy=e.clientY-state.lastY;state.lastX=e.clientX;state.lastY=e.clientY;
+ if(state.mode==='orbit'){state.yaw-=dx*.005;state.pitch=Math.max(.1,Math.min(1.568,state.pitch+dy*.004))}
+ else{state.walkYaw-=dx*.004;state.walkPitch=Math.max(-1.2,Math.min(1.2,state.walkPitch-dy*.004))}
+});
+canvas.addEventListener('wheel',e=>{
+ if(state.mode!=='orbit')return;e.preventDefault();
+ state.dist=Math.min(290,Math.max(15,state.dist+e.deltaY*.075));
+},{passive:false});
+const pressed=new Set();
+addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){pressed.add(e.code);if(e.code.startsWith('Arrow'))e.preventDefault()}});
+addEventListener('keyup',e=>pressed.delete(e.code));
+addEventListener('blur',()=>pressed.clear());
+function resolveWalk(x,z){
+ // Keep player within this deliberately simplified, fictional blockout.
+ return x>sx(5)&&x<sx(96)&&z>sz(6)&&z<sz(97);
+}
+function tick(dt){
+ if(state.mode==='walk'){
+  let f=Number(pressed.has('KeyW')||pressed.has('ArrowUp'))-Number(pressed.has('KeyS')||pressed.has('ArrowDown'));
+  let str=Number(pressed.has('KeyD')||pressed.has('ArrowRight'))-Number(pressed.has('KeyA')||pressed.has('ArrowLeft'));
+  if(f||str){
+   const n=Math.hypot(f,str),speed=pressed.has('ShiftLeft')?13:7.5;
+   f=f/n*speed*dt;str=str/n*speed*dt;
+   const dx=-Math.sin(state.walkYaw)*f+Math.cos(state.walkYaw)*str;
+   const dz=-Math.cos(state.walkYaw)*f-Math.sin(state.walkYaw)*str;
+   if(resolveWalk(state.walkX+dx,state.walkZ))state.walkX+=dx;
+   if(resolveWalk(state.walkX,state.walkZ+dz))state.walkZ+=dz;
+  }
+  camera.position.set(state.walkX,2.25,state.walkZ);
+  camera.rotation.set(state.walkPitch,state.walkYaw,0);
+ }else{
+  const t=state.target,c=state.dist,p=state.pitch,y=state.yaw;
+  camera.position.set(t.x+c*Math.sin(y)*Math.cos(p),t.y+c*Math.sin(p),t.z+c*Math.cos(y)*Math.cos(p));
+  camera.lookAt(t);
+ }
+}
+let previous=performance.now();
+function animate(now){
+ const dt=Math.min(.065,Math.max(0,(now-previous)/1000));previous=now;
+ tick(dt);renderer.render(scene,camera);requestAnimationFrame(animate)
+}
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
+});
+setView('overview');$('progress').hidden=true;requestAnimationFrame(animate);
+</script>
+</body></html>
