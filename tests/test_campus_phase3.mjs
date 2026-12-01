@@ -11,7 +11,7 @@ const page=readFileSync(resolve(root,'static/campus-site-plan.html'),'utf8');
 const safe=mat.replace(/^import .*\n/gm,'').replace(/export /g,'');
 const pure=new Function(safe+';return {createSurfacePixels,normalPixels,MATERIAL_PROFILES,MATERIAL_FAMILIES};')();
 assert.deepEqual(pure.MATERIAL_PROFILES,['Performance','Balanced','Detailed']);
-assert.equal(pure.MATERIAL_FAMILIES.length,5);
+assert.equal(pure.MATERIAL_FAMILIES.length,6);
 for(const family of pure.MATERIAL_FAMILIES){
  const one=pure.createSurfacePixels(family,64);
  const two=pure.createSurfacePixels(family,64);
@@ -41,5 +41,8 @@ assert.match(arch,/setMaterialProfile\(profile\)/);
 assert.match(page,/id="materials"/);
 assert.match(page,/architecture\.setMaterialProfile\(profile\)/);
 assert.match(page,/textureSize:256/);
+assert.match(page,/attachCampusSiteMaterials\(M,\{initial:'Balanced',size:256\}\)/);
+assert.match(page,/siteMaterials\.setProfile\(profile\)/);
+assert.match(mat,/export function attachCampusSiteMaterials/);
 assert.doesNotMatch(mat,/fetch\(|http:|https:|localStorage|navigator\.gpu/i);
-console.log('Campus Phase 3 PASS — five deterministic material families, normals + roughness maps, three quality profiles, integrated controls');
+console.log('Campus Phase 3 PASS — six deterministic material families, normals + roughness maps, three quality profiles, integrated controls');
