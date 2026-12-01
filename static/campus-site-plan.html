@@ -64,6 +64,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 import * as T from './vendor/three.module.js';
 import {SITE_PLAN_V1,validateCampusPlan} from './campus-site-data.js';
 import {buildCampusArchitecture} from './campus-architecture-v2.js';
+import {attachCampusSiteMaterials} from './campus-materials-v3.js';
 const planValidation=validateCampusPlan();
 if(!planValidation.valid)throw new Error('Invalid site-plan geometry: '+planValidation.errors.join('; '));
 const $ = id => document.getElementById(id);
@@ -98,6 +99,7 @@ const M={
   tree:material('#577b5f'),tree2:material('#7fa078'),trunk:material('#887657'),
   wall:material('#e0d4c1'),grass:material('#b0cda5'),shadow:material('#b4b9b0')
 };
+const siteMaterials=attachCampusSiteMaterials(M,{initial:'Balanced',size:256});
 const sx=x=>(x-50)*1.38,sz=z=>(z-50)*1.38;
 const box=(w,h,d,m,x,y,z,parent=scene)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parent.add(o);return o};
 const group=(x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);scene.add(g);return g};
@@ -237,6 +239,7 @@ $('materials').addEventListener('click',()=>{
  materialIndex=(materialIndex+1)%materialProfiles.length;
  const profile=materialProfiles[materialIndex];
  architecture.setMaterialProfile(profile);
+ siteMaterials.setProfile(profile);
  $('materials').textContent='Materials: '+profile;
  $('materials').classList.toggle('active',profile!=='Performance');
  $('detail').textContent='Phase 3 · '+profile+' material profile · '+architecture.metrics.windows+' windows · '+architecture.getMaterialInfo().textures+' shared texture maps';
@@ -374,6 +377,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 3 built · '+architecture.metrics.windows+' windows · procedural material maps · '+architecture.metrics.instancedBatches+' detail batches';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 3 built · '+architecture.metrics.windows+' windows · procedural facade and paving maps · '+architecture.metrics.instancedBatches+' detail batches';requestAnimationFrame(animate);
 </script>
 </body></html>
