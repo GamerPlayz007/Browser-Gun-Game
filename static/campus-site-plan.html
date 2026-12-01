@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Commons | Phase 04 — Sports Complex</title>
+<title>Campus Commons | Phase 05 — Recreation Areas</title>
 <style>
 :root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
 *{box-sizing:border-box}
@@ -35,9 +35,9 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <body>
 <canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
 <div id="progress">Preparing 3D campus blockout…</div>
-<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / SPORTS COMPLEX / 04</div>
-<h1>The Campus — Sports Complex</h1>
-<p>A full sports-zone detail pass: football field, running track, arched covered court and swimming pool. Still a fictional, non-combat campus concept.</p>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / RECREATION AREAS / 05</div>
+<h1>The Campus — Play & Recreation</h1>
+<p>Two detailed recreation zones now feature playground equipment, a shade pavilion, outdoor seating and planting. The campus remains a schematic, non-combat game world.</p>
 <div id="detail">Overview · all major zones</div></div>
 <div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
 <button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
@@ -54,7 +54,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="overview" class="active">3D Overview</button>
 <button data-view="top">Site Plan</button>
 <button data-view="walk">Walk</button>
-<button data-view="field">Field & Track</button><button data-view="court">Covered Court</button><button data-view="pool">Pool View</button>
+<button data-view="field">Field & Track</button><button data-view="court">Covered Court</button><button data-view="pool">Pool View</button><button data-view="play">Playground</button><button data-view="shade">Shaded Area</button>
 <button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button data-view="roofline">Roofline</button><button id="arch" class="active">Architecture: Detailed</button><button id="materials" class="active">Materials: Balanced</button>
 <button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
@@ -66,6 +66,7 @@ import {SITE_PLAN_V1,validateCampusPlan} from './campus-site-data.js';
 import {buildCampusArchitecture} from './campus-architecture-v2.js';
 import {attachCampusSiteMaterials} from './campus-materials-v3.js';
 import {buildCampusSports} from './campus-sports-v4.js';
+import {buildCampusRecreation} from './campus-recreation-v5.js';
 const planValidation=validateCampusPlan();
 if(!planValidation.valid)throw new Error('Invalid site-plan geometry: '+planValidation.errors.join('; '));
 const $ = id => document.getElementById(id);
@@ -183,18 +184,10 @@ textLabel('FOOTBALL FIELD',52.2,41,1.0,22);
 textLabel('TRACK',52.2,19,1.0,11);
 textLabel('POOL ZONE',30,17,3.7,17);
 textLabel('COVERED COURT',29,32,7.8,22);
-// Outdoor play space and smaller covered play feature.
-footprint(SITE_PLAN_V1.kids,.15,M.kids,.07);
+// PHASE 5 — original non-combat recreation module; old placeholder cubes removed.
+const recreation=buildCampusRecreation(scene,SITE_PLAN_V1,{scale:1.38,initial:'Balanced'});
 textLabel('KIDS PLAY',48,64,1.35,16);
-for(const p of [[42,64],[47,67],[55,66]]){
- const x=sx(p[0]),z=sz(p[1]);
- box(1.15,.8,1.15,M.playOrange,x,.60,z);
- box(.18,2.5,.18,M.playBlue,x+1.55,1.22,z);
-}
-footprint(SITE_PLAN_V1.coveredPlay,.12,M.kids,.05);
-for(const x of [35,40,45,50,55])box(.18,3.1,.18,M.wood,sx(x),1.55,sz(74));
-box((59-33)*1.38, .13, 7*1.38,M.roofCourt,sx(46),3.4,sz(76.5));
-textLabel('COVERED PLAY',46,77,5.5,19);
+textLabel('COVERED PLAY',46,77,6.0,19);
 // PHASE 2: preserve the same four normalized footprints, but replace the bare
 // facade blocks with a reusable instanced 3D architecture module.
 const south=SITE_PLAN_V1.southSchool;
@@ -210,9 +203,10 @@ $('materials').addEventListener('click',()=>{
  architecture.setMaterialProfile(profile);
  siteMaterials.setProfile(profile);
  sports.setQuality(profile);
+ recreation.setQuality(profile);
  $('materials').textContent='Materials: '+profile;
  $('materials').classList.toggle('active',profile!=='Performance');
- $('detail').textContent='Phase 4 · '+profile+' material profile · football, track, court and pool · '+architecture.metrics.windows+' facade windows';
+ $('detail').textContent='Phase 5 · '+profile+' materials · playground and covered area · '+sports.metrics.trackLaneLines+' running lanes';
 });
 textLabel('SOUTH SCHOOL WING',42,81.5,SITE_PLAN_V1.buildingHeightUnits.southSchool+2,25);
 textLabel('EAST SCHOOL WING',71.7,56,SITE_PLAN_V1.buildingHeightUnits.eastSchool+2,25);
@@ -258,6 +252,8 @@ const targets={
  overview:{mode:'orbit',x:50,z:50,y:4,yaw:.7,pitch:.82,dist:180},
  top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
  field:{mode:'orbit',x:53,z:41,y:4,yaw:.65,pitch:.72,dist:76},
+ play:{mode:'orbit',x:49,z:65,y:2.1,yaw:.70,pitch:.50,dist:31},
+ shade:{mode:'orbit',x:46,z:76,y:2.6,yaw:-.60,pitch:.49,dist:28},
  court:{mode:'orbit',x:29,z:32,y:3.9,yaw:-.72,pitch:.58,dist:37},
  pool:{mode:'orbit',x:30,z:17,y:2.2,yaw:.65,pitch:.65,dist:34},
  buildings:{mode:'orbit',x:72,z:65,y:5,yaw:-.7,pitch:.6,dist:89},
@@ -349,6 +345,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 4 built · '+sports.metrics.trackLaneLines+' track lanes · '+sports.metrics.poolLaneCount+' pool lanes · covered court and football field';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 5 built · '+recreation.metrics.playStructures+' play structures · '+recreation.metrics.features+' recreation props · shade pavilion';requestAnimationFrame(animate);
 </script>
 </body></html>
