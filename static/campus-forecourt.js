@@ -54,7 +54,7 @@ export function createCampusForecourt(scene) {
   const brickMaterial=new T.MeshStandardMaterial({map:bricks,roughness:.95});
   // Outdoor plaza and softer surrounding edge: door remains at same y=0.
   cube(0,-.25,56,93,.47,68,paverMat);
-  cube(0,-.33,57,23,.17,63,road);
+  cube(0,.016,57,23,.06,63,road);
   cube(-28,-.29,48,22,.12,45,paverMat);
   cube(28,-.29,48,22,.12,45,paverMat);
   // Feature entry elevation: wide brick central volume and cream left/right wings.
