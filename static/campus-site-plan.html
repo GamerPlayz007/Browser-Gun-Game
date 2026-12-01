@@ -56,12 +56,15 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="walk">Walk</button>
 <button data-view="field">Sports View</button>
 <button data-view="buildings">School View</button>
-<button id="labels">Labels: On</button>
+<button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
 <a class="link" href="/">Game Hub</a>
 </div>
 <script type="module">
 import * as T from './vendor/three.module.js';
+import {SITE_PLAN_V1,validateCampusPlan} from './campus-site-data.js';
+const planValidation=validateCampusPlan();
+if(!planValidation.valid)throw new Error('Invalid site-plan geometry: '+planValidation.errors.join('; '));
 const $ = id => document.getElementById(id);
 const canvas=$('stage');
 let renderer,scene,camera;
@@ -124,6 +127,9 @@ function canvasTex(label,fg='#203c4b',bg='rgba(255,255,255,0)'){
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
 }
 const labels=[];
+// Diagnostic grid: a conceptual 10×10 planning lattice, hidden by default.
+const conceptGrid=new T.GridHelper(138,10,0x668b98,0x9bafb1);
+conceptGrid.position.y=.52;conceptGrid.visible=false;scene.add(conceptGrid);
 function textLabel(text,x,z,y=4,width=20,fg='#1d3d50'){
   const obj=new T.Sprite(new T.SpriteMaterial({map:canvasTex(text,fg),transparent:true,depthTest:false,depthWrite:false}));
   obj.position.set(sx(x),y,sz(z));obj.scale.set(width,5.2,1);obj.renderOrder=8;scene.add(obj);labels.push(obj);return obj;
@@ -131,26 +137,26 @@ function textLabel(text,x,z,y=4,width=20,fg='#1d3d50'){
 function dotSphere(x,z,y,r,m){
   const o=new T.Mesh(new T.IcosahedronGeometry(r,1),m);o.position.set(sx(x),y,sz(z));scene.add(o);return o
 }
-const planBase=[[8,5],[90,5],[96,32],[96,89],[72,98],[11,98],[4,87]];
+const planBase=SITE_PLAN_V1.site;
 footprint(planBase,.18,M.site,-.35);
 box(240,.15,240,M.ground,0,-.5,0);
 const border=outline(planBase,.24,M.roofEdge);
 border.material.opacity=.8;
 const zones={
-  pool:{name:'Pool zone',point:[31,15],text:'Water zone and pool building footprint',dist:49},
-  court:{name:'Covered court',point:[29,28],text:'Roofed multiuse court',dist:51},
-  bus:{name:'Bus yard',point:[17,61],text:'Simplified bus zone; stalls are decorative',dist:65},
-  field:{name:'Field & track',point:[53,42],text:'Oval track surrounding a football field',dist:62},
-  kids:{name:'Kids play areas',point:[49,68],text:'Open and covered play spaces',dist:55},
-  buildings:{name:'School wings',point:[72,66],text:'Main school masses; no interior floorplan',dist:70},
-  parking:{name:'Parking & drop-off',point:[46,90],text:'General front parking and side parking zones',dist:66}
+  pool:{name:SITE_PLAN_V1.areas.pool.name,point:SITE_PLAN_V1.areas.pool.focus,text:SITE_PLAN_V1.areas.pool.description,dist:49},
+  court:{name:SITE_PLAN_V1.areas.court.name,point:SITE_PLAN_V1.areas.court.focus,text:SITE_PLAN_V1.areas.court.description,dist:51},
+  bus:{name:SITE_PLAN_V1.areas.bus.name,point:SITE_PLAN_V1.areas.bus.focus,text:SITE_PLAN_V1.areas.bus.description,dist:65},
+  field:{name:SITE_PLAN_V1.areas.field.name,point:SITE_PLAN_V1.areas.field.focus,text:SITE_PLAN_V1.areas.field.description,dist:62},
+  kids:{name:SITE_PLAN_V1.areas.kids.name,point:SITE_PLAN_V1.areas.kids.focus,text:SITE_PLAN_V1.areas.kids.description,dist:55},
+  buildings:{name:SITE_PLAN_V1.areas.buildings.name,point:SITE_PLAN_V1.areas.buildings.focus,text:SITE_PLAN_V1.areas.buildings.description,dist:70},
+  parking:{name:SITE_PLAN_V1.areas.parking.name,point:SITE_PLAN_V1.areas.parking.focus,text:SITE_PLAN_V1.areas.parking.description,dist:66}
 };
 // Site perimeter edges are intentionally schematic and do not reproduce real access arrangements.
-const frontRoad=[[9,84],[75,84],[83,90],[77,97],[18,97],[7,92]];
+const frontRoad=SITE_PLAN_V1.frontParking;
 footprint(frontRoad,.09,M.parking,.06);
-const eastParking=[[87,31],[96,32],[96,91],[86,94]];
+const eastParking=SITE_PLAN_V1.sideParking;
 footprint(eastParking,.10,M.parking,.05);
-const leftBus=[[9,35],[25,37],[23,75],[17,86],[6,83]];
+const leftBus=SITE_PLAN_V1.bus;
 footprint(leftBus,.10,M.bus,.05);
 // Bus-yard buses as simple instanced rectangular volumes: schematic only.
 {
@@ -174,12 +180,12 @@ function stadium(cx,cz,r,long,n=18){
  for(let i=0;i<=n;i++){const a=i*Math.PI/n;pts.push([cx+r*Math.cos(a),cz+half+r*Math.sin(a)])}
  return pts;
 }
-footprint(stadium(52.2,40.4,15.4,47.4),.16,M.track,.07);
+footprint(stadium(...trackContract.center,trackContract.outerRadius,trackContract.totalLength),.16,M.track,.07);
 for(const rr of [14.9,13.6,12.3,11.0]){
  const loop=outline(stadium(52.2,40.4,rr,47.4-2*(15.4-rr)),.29,M.trackLine);
  loop.material.opacity=.56;
 }
-footprint(stadium(52.2,40.4,10.5,39.5),.09,M.pitch,.24);
+footprint(stadium(...trackContract.center,trackContract.fieldRadius,trackContract.fieldLength),.09,M.pitch,.24);
 // Field lines: no tactical/operational detail, only sports markings.
 outline([[43.5,23],[60.9,23],[60.9,57.4],[43.5,57.4]],.39,M.white);
 strip(43.5,40.2,60.9,40.2,.085,M.white,.40);
@@ -191,12 +197,12 @@ outline([[48.2,57.4],[56.2,57.4],[56.2,51.5],[48.2,51.5]],.41,M.white);
 textLabel('FOOTBALL FIELD',52.2,41,1.0,22);
 textLabel('TRACK',52.2,19,1.0,11);
 // Pool and covered sports court toward upper-left area.
-const poolPoly=[[25,11],[38,12],[37,23],[23,21]];
+const poolPoly=SITE_PLAN_V1.pool;
 footprint(poolPoly,1.35,M.poolEdge,.02);
-footprint([[26,12],[37,13],[36,21],[25,20]],.12,M.pool,1.38);
+footprint(SITE_PLAN_V1.poolWater,.12,M.pool,1.38);
 for(let i=0;i<4;i++)strip(27,13.4+i*2,36,14.2+i*2,.065,M.white,1.54);
 textLabel('POOL ZONE',30,17,3.7,17);
-const courtPoly=[[23,25],[39,27],[37,39],[21,37]];
+const courtPoly=SITE_PLAN_V1.court;
 footprint(courtPoly,.18,M.court,.06);
 for(let i=0;i<6;i++)strip(23+i*2.3,25+i*.22,21+i*2.35,37+i*.2,.06,M.white,.28);
 for(const [x,z] of [[23,25],[39,27],[37,39],[21,37]]){
@@ -205,23 +211,23 @@ for(const [x,z] of [[23,25],[39,27],[37,39],[21,37]]){
 footprint(courtPoly,.14,M.roofCourt,5.0);
 textLabel('COVERED COURT',29,32,7.8,22);
 // Outdoor play space and smaller covered play feature.
-footprint([[36,59],[62,61],[59,72],[34,69]],.15,M.kids,.07);
+footprint(SITE_PLAN_V1.kids,.15,M.kids,.07);
 textLabel('KIDS PLAY',48,64,1.35,16);
 for(const p of [[42,64],[47,67],[55,66]]){
  const x=sx(p[0]),z=sz(p[1]);
  box(1.15,.8,1.15,M.playOrange,x,.60,z);
  box(.18,2.5,.18,M.playBlue,x+1.55,1.22,z);
 }
-footprint([[34,72],[59,73],[59,80],[33,79]],.12,M.kids,.05);
+footprint(SITE_PLAN_V1.coveredPlay,.12,M.kids,.05);
 for(const x of [35,40,45,50,55])box(.18,3.1,.18,M.wood,sx(x),1.55,sz(74));
 box((59-33)*1.38, .13, 7*1.38,M.roofCourt,sx(46),3.4,sz(76.5));
 textLabel('COVERED PLAY',46,77,5.5,19);
 // Simplified school wings: massing only, no exact interior layout.
 // Geometry is intentionally simplified relative to the supplied diagram.
-const south=[[25,77],[60,77],[61,86],[24,86],[21,83]];
-const east=[[68,37],[81,39],[81,48],[78,48],[78,65],[79,75],[61,75],[63,60]];
-const link=[[60,75],[73,75],[73,86],[61,86]];
-const center=[[73,73],[84,73],[84,89],[73,89]];
+const south=SITE_PLAN_V1.southSchool;
+const east=SITE_PLAN_V1.eastSchool;
+const link=SITE_PLAN_V1.connectingSchool;
+const center=SITE_PLAN_V1.mainSchool;
 function schoolMass(poly,h,label,x,z){
  const p=footprint(poly,h,M.school,.09);
  const cap=footprint(poly,.30,M.roof,h+.09);
@@ -236,10 +242,10 @@ function schoolMass(poly,h,label,x,z){
  textLabel(label,x,z,h+2,Math.min(25,label.length*1.75+6));
  return p
 }
-schoolMass(south,6.5,'SOUTH SCHOOL WING',42,81.5);
-schoolMass(east,9.2,'EAST SCHOOL WING',71.7,56);
-schoolMass(link,5.6,'LINK',67,80.5);
-schoolMass(center,7.5,'SCHOOL',78,81.2);
+schoolMass(south,SITE_PLAN_V1.buildingHeightUnits.southSchool,'SOUTH SCHOOL WING',42,81.5);
+schoolMass(east,SITE_PLAN_V1.buildingHeightUnits.eastSchool,'EAST SCHOOL WING',71.7,56);
+schoolMass(link,SITE_PLAN_V1.buildingHeightUnits.connectingSchool,'LINK',67,80.5);
+schoolMass(center,SITE_PLAN_V1.buildingHeightUnits.mainSchool,'SCHOOL',78,81.2);
 // Slight elevation differentiation so the four zones can be recognised as distinct masses.
 box(2,.35,6,M.roofAlt,sx(68),10,sz(54));
 // Parking lines intentionally schematic and not an inventory of real vehicle spaces.
@@ -268,6 +274,7 @@ strip(98,7,98,98,3.0,M.street,-.02);
 textLabel('CAMPUS · CONCEPT BLOCKOUT',50,101,2.6,35);
 // Camera, focus presets, and navigation.
 const state={mode:'orbit',target:new T.Vector3(0,0,0),yaw:.68,pitch:.78,dist:173,walkX:sx(44),walkZ:sz(94),walkYaw:0,walkPitch:0,dragging:false,lastX:0,lastY:0};
+const trackContract=SITE_PLAN_V1.fieldTrack;
 const targets={
  overview:{mode:'orbit',x:50,z:50,y:4,yaw:.7,pitch:.82,dist:180},
  top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
@@ -291,6 +298,7 @@ document.querySelectorAll('[data-zone]').forEach(b=>b.addEventListener('click',(
  document.querySelectorAll('[data-zone]').forEach(q=>q.classList.toggle('active',q===b));
  $('detail').textContent=z.name+' · '+z.text;
 }));
+$('grid').addEventListener('click',()=>{conceptGrid.visible=!conceptGrid.visible;$('grid').textContent='Grid: '+(conceptGrid.visible?'On':'Off');$('grid').classList.toggle('active',conceptGrid.visible)});
 let showLabels=true;
 $('labels').addEventListener('click',()=>{
  showLabels=!showLabels;labels.forEach(l=>l.visible=showLabels);
@@ -358,6 +366,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 1 validated · '+planValidation.polygonCount+' schematic polygons · no real-world scale';requestAnimationFrame(animate);
 </script>
 </body></html>
