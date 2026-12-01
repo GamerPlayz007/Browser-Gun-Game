@@ -171,6 +171,7 @@ footprint(leftBus,.10,M.bus,.05);
  scene.add(body,roofs);
 }
 for(let i=0;i<16;i++){const zz=38+i*2.75;strip(10,zz,23,zz+1,.13,M.white,.19)}
+const trackContract=SITE_PLAN_V1.fieldTrack;
 // Main oval running track. Its geometry is a conceptual stadium footprint.
 function stadium(cx,cz,r,long,n=18){
  const half=(long-2*r)/2,pts=[];
@@ -274,7 +275,6 @@ strip(98,7,98,98,3.0,M.street,-.02);
 textLabel('CAMPUS · CONCEPT BLOCKOUT',50,101,2.6,35);
 // Camera, focus presets, and navigation.
 const state={mode:'orbit',target:new T.Vector3(0,0,0),yaw:.68,pitch:.78,dist:173,walkX:sx(44),walkZ:sz(94),walkYaw:0,walkPitch:0,dragging:false,lastX:0,lastY:0};
-const trackContract=SITE_PLAN_V1.fieldTrack;
 const targets={
  overview:{mode:'orbit',x:50,z:50,y:4,yaw:.7,pitch:.82,dist:180},
  top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
