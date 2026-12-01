@@ -40,5 +40,11 @@ assert.match(code,/T\.TorusGeometry/);
 assert.match(code,/setDetailed\(value\)/);
 assert.match(code,/CAMPUS_ARCHITECTURE_PHASE_2/);
 assert.match(code,/transparent:true/);
+assert.match(page,/data-view="roofline"/);
+assert.match(page,/ARCHITECTURAL DETAIL \/ 2B/);
+for(const feature of ['roof-cornice','roof-upstands','window-shadow','window-reveal','sun-shelf','vertical-sun-fins','link-lower-glazing','roof-screen-slats']){
+ assert.ok(code.includes("'"+feature+"'"),"Missing Phase 2B feature: "+feature);
+}
+assert.match(code,/instancedBatches/);
 assert.doesNotMatch(code,/weapons|targets|combat damage|shooting controls/i);
 console.log('Campus Phase 2 PASS — '+layout.buildings.length+' building masses, '+layout.totalWindows+' windows, '+layout.facadeEdges+' facade edges; fictional non-combat architecture');
