@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Commons | Exterior Site Plan — Phase 01</title>
+<title>Campus Commons | Phase 02 — Building Architecture</title>
 <style>
 :root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:#101c26;color:#eff7f9}
 *{box-sizing:border-box}
@@ -35,9 +35,9 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <body>
 <canvas id="stage" aria-label="Interactive non-combat 3D campus site blockout"></canvas>
 <div id="progress">Preparing 3D campus blockout…</div>
-<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / MASTER PLAN / 01</div>
-<h1>The Campus, From Above.</h1>
-<p>A game-ready <b>conceptual blockout</b> from your exterior zone drawing. The positions are schematic, not surveyed dimensions; no real corridors, access controls or room layouts are included.</p>
+<div class="hud" id="intro"><div class="eyebrow">CAMPUS COMMONS / BUILDING DETAIL / 02</div>
+<h1>The Campus — Architecture Pass</h1>
+<p>Four modular school buildings now have layered facades, windows, rooflines and architectural trim. The site still follows a schematic, non-combat layout with fictional window patterns.</p>
 <div id="detail">Overview · all major zones</div></div>
 <div id="right" class="hud" aria-label="Map area quick focus"><strong>SITE ELEMENTS</strong>
 <button class="zone" data-zone="pool"><i class="sw" style="background:#69bfdb"></i>Pool zone</button>
@@ -55,7 +55,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <button data-view="top">Site Plan</button>
 <button data-view="walk">Walk</button>
 <button data-view="field">Sports View</button>
-<button data-view="buildings">School View</button>
+<button data-view="buildings">School View</button><button data-view="facade">Facade Close-up</button><button id="arch" class="active">Architecture: Detailed</button>
 <button id="labels">Labels: On</button><button id="grid">Grid: Off</button>
 <a class="link" href="/static/campus-lobby.html">Entrance & Lobby</a>
 <a class="link" href="/">Game Hub</a>
@@ -63,6 +63,7 @@ button:focus-visible,.link:focus-visible{outline:2px solid #e8d9b8;outline-offse
 <script type="module">
 import * as T from './vendor/three.module.js';
 import {SITE_PLAN_V1,validateCampusPlan} from './campus-site-data.js';
+import {buildCampusArchitecture} from './campus-architecture-v2.js';
 const planValidation=validateCampusPlan();
 if(!planValidation.valid)throw new Error('Invalid site-plan geometry: '+planValidation.errors.join('; '));
 const $ = id => document.getElementById(id);
@@ -223,32 +224,27 @@ footprint(SITE_PLAN_V1.coveredPlay,.12,M.kids,.05);
 for(const x of [35,40,45,50,55])box(.18,3.1,.18,M.wood,sx(x),1.55,sz(74));
 box((59-33)*1.38, .13, 7*1.38,M.roofCourt,sx(46),3.4,sz(76.5));
 textLabel('COVERED PLAY',46,77,5.5,19);
-// Simplified school wings: massing only, no exact interior layout.
-// Geometry is intentionally simplified relative to the supplied diagram.
+// PHASE 2: preserve the same four normalized footprints, but replace the bare
+// facade blocks with a reusable instanced 3D architecture module.
 const south=SITE_PLAN_V1.southSchool;
 const east=SITE_PLAN_V1.eastSchool;
 const link=SITE_PLAN_V1.connectingSchool;
 const center=SITE_PLAN_V1.mainSchool;
-function schoolMass(poly,h,label,x,z){
- const p=footprint(poly,h,M.school,.09);
- const cap=footprint(poly,.30,M.roof,h+.09);
- const edges=outline(poly,h+.45,M.roofEdge);
- edges.material.opacity=.86;
- const minX=Math.min(...poly.map(v=>v[0])),maxX=Math.max(...poly.map(v=>v[0]));
- for(let i=0;i<3;i++){
-   // broad facade color bands (not actual room/window locations)
-   const yy=.92+i*1.65;
-   if(yy<h-.7){strip(minX+.8,z-.5,maxX-.8,z-.5,.15,M.roofEdge,yy)}
- }
- textLabel(label,x,z,h+2,Math.min(25,label.length*1.75+6));
- return p
-}
-schoolMass(south,SITE_PLAN_V1.buildingHeightUnits.southSchool,'SOUTH SCHOOL WING',42,81.5);
-schoolMass(east,SITE_PLAN_V1.buildingHeightUnits.eastSchool,'EAST SCHOOL WING',71.7,56);
-schoolMass(link,SITE_PLAN_V1.buildingHeightUnits.connectingSchool,'LINK',67,80.5);
-schoolMass(center,SITE_PLAN_V1.buildingHeightUnits.mainSchool,'SCHOOL',78,81.2);
-// Slight elevation differentiation so the four zones can be recognised as distinct masses.
-box(2,.35,6,M.roofAlt,sx(68),10,sz(54));
+const architecture=buildCampusArchitecture(scene,SITE_PLAN_V1,{scale:1.38});
+textLabel('SOUTH SCHOOL WING',42,81.5,SITE_PLAN_V1.buildingHeightUnits.southSchool+2,25);
+textLabel('EAST SCHOOL WING',71.7,56,SITE_PLAN_V1.buildingHeightUnits.eastSchool+2,25);
+textLabel('LINK',67,80.5,SITE_PLAN_V1.buildingHeightUnits.connectingSchool+2,12);
+textLabel('SCHOOL',78,81.2,SITE_PLAN_V1.buildingHeightUnits.mainSchool+2,14);
+let detailedArchitecture=true;
+$('arch').addEventListener('click',()=>{
+ detailedArchitecture=!detailedArchitecture;
+ architecture.setDetailed(detailedArchitecture);
+ $('arch').textContent='Architecture: '+(detailedArchitecture?'Detailed':'Blockout');
+ $('arch').classList.toggle('active',detailedArchitecture);
+ $('detail').textContent=detailedArchitecture
+   ? 'Phase 2 · '+architecture.metrics.windows+' windows, '+architecture.metrics.buildingCount+' building masses, '+architecture.metrics.instancedBatches+' instanced detail batches'
+   : 'Phase 1 view · massing only (details hidden)';
+});
 // Parking lines intentionally schematic and not an inventory of real vehicle spaces.
 for(let i=0;i<20;i++){
  const x=11.5+i*3.0;strip(x,88,x+2.3,94,.11,M.white,.19);
@@ -280,6 +276,7 @@ const targets={
  top:{mode:'orbit',x:50,z:50,y:0,yaw:0,pitch:1.565,dist:176},
  field:{mode:'orbit',x:53,z:41,y:4,yaw:.65,pitch:.72,dist:76},
  buildings:{mode:'orbit',x:72,z:65,y:5,yaw:-.7,pitch:.6,dist:89},
+ facade:{mode:'orbit',x:73,z:68,y:5.5,yaw:-.58,pitch:.38,dist:35},
  walk:{mode:'walk',x:44,z:94,yaw:0,pitch:-.09}
 };
 function setView(key){
@@ -366,6 +363,6 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
 });
-setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 1 validated · '+planValidation.polygonCount+' schematic polygons · no real-world scale';requestAnimationFrame(animate);
+setView('overview');$('progress').hidden=true;$('detail').textContent='Phase 2 built · '+architecture.metrics.windows+' fictional windows · '+architecture.metrics.instancedBatches+' optimized detail batches';requestAnimationFrame(animate);
 </script>
 </body></html>
